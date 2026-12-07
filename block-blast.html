@@ -185,8 +185,7 @@ body{
   <div class="home-title">BLOCK<br>BLAST</div>
   <div class="home-best">CROWN HIGH SCORE<strong id="homeBest">0</strong></div>
   <div class="home-actions">
-    <button class="btn" id="homeContinue">▶ Continue</button>
-    <button class="btn gold" id="homeNew">New Game</button>
+    <button class="btn gold" id="homeContinue">▶ Play Classic</button>
   </div>
   <div class="home-extra">
     <button class="btn ghost" id="homeSound" type="button">🔊 Sound: On</button>
@@ -328,7 +327,7 @@ let revivesRemaining=AD_CONFIG.maxRevives,revivesUsed=0,adPending=false,reviveOp
 let tool=null,homeOpen=false,tutorial=false,shown=0,scoreRaf=0,newBestRun=false,startBest=0;
 let cell=40,gap=1,pad=1,tcell=20,slotWpx=100,trayHpx=120;
 function bestKey(){return "bb_best"}
-const SAVE_KEYS={score:"currentScore",best:"bestScore",grid:"grid",pieces:"currentPieces",meta:"bb_game_meta"};
+const SAVE_KEYS={score:"currentScore",best:"bestScore",grid:"grid",pieces:"currentPieces",meta:"bb_game_meta",active:"bb_active_round"};
 function saveState(){
   if(!grid||!pieces||tutorial)return;
   try{
@@ -337,14 +336,21 @@ function saveState(){
     localStorage.setItem(SAVE_KEYS.grid,JSON.stringify(grid));
     localStorage.setItem(SAVE_KEYS.pieces,JSON.stringify(pieces.map(p=>({shape:p.shape,color:p.color,used:!!p.used}))));
     localStorage.setItem(SAVE_KEYS.meta,JSON.stringify({streak,miss,revivesRemaining,revivesUsed}));
+    localStorage.setItem(SAVE_KEYS.active,"1");
     localStorage.setItem(bestKey(),String(best||0));
   }catch(e){}
 }
 function hasSavedGame(){
-  try{return !!(localStorage.getItem(SAVE_KEYS.grid)&&localStorage.getItem(SAVE_KEYS.pieces)&&localStorage.getItem(SAVE_KEYS.score)!==null)}catch(e){return false}
+  try{
+    const active=localStorage.getItem(SAVE_KEYS.active);
+    const valid=!!(localStorage.getItem(SAVE_KEYS.grid)&&localStorage.getItem(SAVE_KEYS.pieces)&&localStorage.getItem(SAVE_KEYS.score)!==null);
+    // Older saves without the active marker remain resumable once for compatibility.
+    return valid&&active!=="0";
+  }catch(e){return false}
 }
 function restoreSavedGame(){
   try{
+    if(!hasSavedGame())return false;
     const g=JSON.parse(localStorage.getItem(SAVE_KEYS.grid)||"null");
     const raw=JSON.parse(localStorage.getItem(SAVE_KEYS.pieces)||"null");
     if(!Array.isArray(g)||g.length!==N||g.some(r=>!Array.isArray(r)||r.length!==N)||!Array.isArray(raw)||raw.length!==3)return false;
@@ -366,7 +372,8 @@ function restoreSavedGame(){
     paintBoard();renderTray();return true;
   }catch(e){return false}
 }
-function loadBest(){best=0;try{best=parseInt(localStorage.getItem(bestKey())||"0",10)||0}catch(e){}}
+function saveBestOnly(){try{localStorage.setItem(SAVE_KEYS.best,String(best||0));localStorage.setItem(bestKey(),String(best||0))}catch(e){}}
+function loadBest(){best=0;try{best=Math.max(parseInt(localStorage.getItem(SAVE_KEYS.best)||"0",10)||0,parseInt(localStorage.getItem(bestKey())||"0",10)||0)}catch(e){}}
 function setCol(el,col){el.style.setProperty("--f",col[0]);el.style.setProperty("--h",col[1]);el.style.setProperty("--l",col[2])}
 
 // ---- Timers: every game timer goes through later() so a restart can cancel them all ----
@@ -833,6 +840,8 @@ function crownIntro(root){
 function gameOver(){ // crown celebration screen (same look as the reference "Best Score" screen)
   soundGameOver();
   over=true;
+  try{localStorage.setItem(SAVE_KEYS.active,"0")}catch(e){}
+  saveBestOnly();
   const nb=score>0&&score>startBest; // beat the best that stood when this run began
   $("overTitle").textContent=nb?"Best Score":"Game Over";
   $("finalBest").textContent=nb?"New best!  ✨":"Best: "+best;
@@ -925,7 +934,7 @@ function boot(){
   if(!restored)start();
   busy=true;homeOpen=true;
   $("homeBest").textContent=String(best);
-  $("homeContinue").textContent=restored?"▶ Continue":"▶ Play";
+  $("homeContinue").textContent="▶ Play Classic";
   $("home").classList.add("show");
   const sp=$("splash");
   setTimeout(()=>{sp.classList.add("fade");setTimeout(()=>sp.remove(),500)},900);
@@ -1016,16 +1025,16 @@ $("gear").addEventListener("click",openPause);
 $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start()});
 $("homeContinue").addEventListener("click",()=>{
-  if(!hasSavedGame()){start()}else if(!restoreSavedGame()){start()}
+  // Automatically resume an unfinished round; otherwise start a fresh round.
+  if(!hasSavedGame()||!restoreSavedGame())start();
   $("home").classList.remove("show");homeOpen=false;busy=false;
 });
-$("homeNew").addEventListener("click",()=>{start();homeOpen=false;busy=false;$("home").classList.remove("show")});
 $("homeSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
 $("pauseSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
 $("homePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
 $("pausePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
 $("closePrivacy").addEventListener("click",()=>{soundClick();closePrivacy()});
-["gear","resume","restart","again","watchAd","giveUp","homeContinue","homeNew"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",soundClick)});
+["gear","resume","restart","again","watchAd","giveUp","homeContinue"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",soundClick)});
 $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))closePrivacy()});
 setSoundEnabled(soundEnabled);
 function persistOnExit(){saveState()}
