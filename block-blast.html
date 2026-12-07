@@ -154,6 +154,19 @@ body{
 .home-actions{width:min(84vw,340px);display:grid;gap:12px;margin-top:26px}
 .home-actions .btn{font-size:20px;padding:16px}
 .home-help{max-width:320px;margin-top:24px;color:#d7e1ff;font-size:14px;line-height:1.5;font-weight:700}
+
+.home-extra{width:min(84vw,340px);display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.home-extra .btn,.settings-extra .btn{font-size:14px;padding:11px 8px}
+.settings-extra{display:grid;gap:10px;margin-top:12px}
+#privacyModal{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(7,10,35,.88)}
+#privacyModal.show{display:flex}
+.privacy-card{width:min(92vw,440px);max-height:82vh;overflow:auto;padding:22px 18px;border-radius:18px;text-align:left;background:linear-gradient(180deg,#4457ad,#293d83);border:2px solid #8197ed;box-shadow:0 12px 36px rgba(0,0,0,.45);touch-action:pan-y}
+.privacy-card h2{margin:0 0 12px;text-align:center;color:#ffd34d;font-size:25px}
+.privacy-card h3{margin:14px 0 5px;color:#ffe08a;font-size:16px}
+.privacy-card p,.privacy-card li{color:#edf2ff;font-size:14px;line-height:1.5;font-weight:600}
+.privacy-card p{margin:6px 0}
+.privacy-card ul{padding-left:20px;margin:5px 0}
+.privacy-card .btn{margin-top:12px}
 </style>
 </head>
 <body>
@@ -175,15 +188,41 @@ body{
     <button class="btn" id="homeContinue">▶ Continue</button>
     <button class="btn gold" id="homeNew">New Game</button>
   </div>
+  <div class="home-extra">
+    <button class="btn ghost" id="homeSound" type="button">🔊 Sound: On</button>
+    <button class="btn ghost" id="homePrivacy" type="button">Privacy Policy</button>
+  </div>
   <div class="home-help">Drag the three blocks onto the 8×8 board. Complete rows or columns to clear them. Your game saves automatically.</div>
 </div>
 <div id="ghost"></div>
 <canvas id="fx"></canvas>
 <div id="toast"></div>
+<div id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+  <div class="privacy-card">
+    <h2 id="privacyTitle">Privacy Policy</h2>
+    <p><b>Block Blast</b> game aapke device par locally run hota hai. Is policy mein bataya gaya hai ki game ka data kaise handle hota hai.</p>
+    <h3>1. Game progress & localStorage</h3>
+    <p>Score, best score, current board aur game progress aapke device/browser ke <b>localStorage</b> mein save hote hain, taaki game dobara kholne par continue kar sakein. Ye game progress hamare server par upload nahi hota.</p>
+    <h3>2. Ads & third-party links</h3>
+    <p>Game mein third-party ads, AdMob ads (agar app build mein enabled hon) ya ad links dikhaye/open kiye ja sakte hain. Ad providers apni services ke liye device identifiers, ad interaction ya related information process kar sakte hain. Unka data use unki apni privacy policy ke mutabik hota hai.</p>
+    <h3>3. Internet connection</h3>
+    <p>Basic gameplay offline chal sakta hai. Ads ya external ad links ke liye internet connection ki zaroorat ho sakti hai. External links kholne par aap third-party website par chale jaate hain.</p>
+    <h3>4. Data control</h3>
+    <p>Aap device/browser settings se game ka site data ya local storage clear kar sakte hain. Isse saved score aur progress delete ho sakta hai.</p>
+    <h3>5. Contact</h3>
+    <p>Privacy ke baare mein sawal ya request ke liye game publisher se uske official support/contact channel par sampark karein.</p>
+    <p><small>Note: Ad provider aur app distribution setup ke hisaab se policy ko update kiya ja sakta hai.</small></p>
+    <button class="btn gold" id="closePrivacy" type="button">Close</button>
+  </div>
+</div>
 
 <div id="pause"><div class="card">
   <h2>Paused</h2>
   <div class="btns"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">Restart</button></div>
+  <div class="settings-extra">
+    <button class="btn ghost" id="pauseSound" type="button">🔊 Sound: On</button>
+    <button class="btn ghost" id="pausePrivacy" type="button">Privacy Policy</button>
+  </div>
 </div></div>
 
 <div id="hand"></div>
@@ -256,6 +295,28 @@ const SHAPES=[
   S(["##","#."]),S(["##",".#"]),S(["#.","##"]),S([".#","##"])
 ];
 const $=id=>document.getElementById(id);
+
+// Web Audio SFX: unlock/resume on the first real user gesture for mobile browsers.
+const SOUND_KEY="bb_sound_enabled";
+let soundEnabled=true,audioCtx=null;
+try{soundEnabled=localStorage.getItem(SOUND_KEY)!=="0"}catch(e){}
+function unlockAudio(){
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});}catch(e){}
+}
+function tone(freq,duration,type="sine",volume=.045,delay=0){
+  if(!soundEnabled)return;unlockAudio();if(!audioCtx)return;
+  try{const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.025);}catch(e){}
+}
+function soundPlace(){tone(430,.075,"triangle",.055);tone(620,.06,"sine",.025,.035)}
+function soundClear(){tone(520,.13,"sine",.06);tone(780,.16,"triangle",.045,.07);tone(1040,.2,"sine",.035,.14)}
+function soundPowerup(){tone(440,.1,"triangle",.05);tone(660,.12,"triangle",.05,.09);tone(880,.18,"sine",.04,.18)}
+function soundRevive(){soundPowerup();tone(330,.2,"sine",.035,.3)}
+function soundGameOver(){tone(440,.16,"triangle",.05);tone(330,.2,"triangle",.045,.16);tone(220,.32,"sine",.04,.36)}
+function setSoundEnabled(on){soundEnabled=!!on;try{localStorage.setItem(SOUND_KEY,soundEnabled?"1":"0")}catch(e){};["homeSound","pauseSound"].forEach(id=>{const b=$(id);if(b)b.textContent=soundEnabled?"🔊 Sound: On":"🔇 Sound: Off"});}
+document.addEventListener("pointerdown",unlockAudio,{capture:true,passive:true});
+document.addEventListener("touchstart",unlockAudio,{capture:true,passive:true});
+document.addEventListener("click",unlockAudio,{capture:true});
+
 const boardEl=$("board"),trayEl=$("tray"),ghostEl=$("ghost"),overEl=$("over"),reviveEl=$("revive"),bannerEl=$("banner"),toastEl=$("toast"),topEl=$("top");
 const fx=$("fx"),ctx=fx.getContext("2d");
 const dpr=Math.min(window.devicePixelRatio||1,2); // cap canvas resolution
@@ -558,6 +619,7 @@ function cellPos(i,br){ // centre of a board cell from one cached board rect
   return [br.left+bw+pad+(i%N)*step+cell/2,br.top+bw+pad+Math.floor(i/N)*step+cell/2];
 }
 function place(p,r0,c0){
+  soundPlace();
   busy=true;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
@@ -570,6 +632,7 @@ function place(p,r0,c0){
   const lines=rows.length+cols.length;
   const g=gid;
   if(lines){
+    soundClear();
     streak++;miss=0;               // every clear builds the combo and refills the 3-move window
     const set=new Set();
     rows.forEach(r=>{for(let c=0;c<N;c++)set.add(r*N+c)});
@@ -697,6 +760,7 @@ function showToast(text){
     {opacity:0,transform:"translate(-50%,-14px) scale(.95)"}],{duration:1500,easing:"ease-out"});
 }
 function doRevive(){
+  soundRevive();
   revivesRemaining--;revivesUsed++;
   reviveOpen=false;adPending=false;reviveEl.classList.remove("show");
   streak=0;miss=0;busy=true;finishSnap();clearPreview();
@@ -762,6 +826,7 @@ function crownIntro(root){
     {opacity:1,transform:"none"}],{duration:1500,fill:"backwards"});
 }
 function gameOver(){ // crown celebration screen (same look as the reference "Best Score" screen)
+  soundGameOver();
   over=true;
   const nb=score>0&&score>startBest; // beat the best that stood when this run began
   $("overTitle").textContent=nb?"Best Score":"Game Over";
@@ -863,6 +928,8 @@ function boot(){
 // ---- Settings (gear) ----
 function openPause(){if(busy||over||reviveOpen||drag||tutorial)return;busy=true;homeOpen=true;$("pause").classList.add("show")}
 function closePause(){homeOpen=false;busy=false;$("pause").classList.remove("show")}
+function openPrivacy(){$("privacyModal").classList.add("show")}
+function closePrivacy(){$("privacyModal").classList.remove("show")}
 
 // ---- Effects: hard-capped, self-cleaning ----
 const MAX_PARTS=60,MAX_POPS=3;
@@ -948,6 +1015,13 @@ $("homeContinue").addEventListener("click",()=>{
   $("home").classList.remove("show");homeOpen=false;busy=false;
 });
 $("homeNew").addEventListener("click",()=>{start();homeOpen=false;busy=false;$("home").classList.remove("show")});
+$("homeSound").addEventListener("click",()=>setSoundEnabled(!soundEnabled));
+$("pauseSound").addEventListener("click",()=>setSoundEnabled(!soundEnabled));
+$("homePrivacy").addEventListener("click",openPrivacy);
+$("pausePrivacy").addEventListener("click",openPrivacy);
+$("closePrivacy").addEventListener("click",closePrivacy);
+$("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))closePrivacy()});
+setSoundEnabled(soundEnabled);
 function persistOnExit(){saveState()}
 window.addEventListener("pagehide",persistOnExit);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistOnExit()});
