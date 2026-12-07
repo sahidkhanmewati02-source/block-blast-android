@@ -307,12 +307,15 @@ function tone(freq,duration,type="sine",volume=.045,delay=0){
   if(!soundEnabled)return;unlockAudio();if(!audioCtx)return;
   try{const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.025);}catch(e){}
 }
-function soundPlace(){tone(430,.075,"triangle",.055);tone(620,.06,"sine",.025,.035)}
-function soundClear(){tone(520,.13,"sine",.06);tone(780,.16,"triangle",.045,.07);tone(1040,.2,"sine",.035,.14)}
+function soundPick(){tone(560,.055,"sine",.025);tone(760,.075,"triangle",.018,.025)}
+function soundPlace(){tone(300,.085,"triangle",.04);tone(470,.11,"sine",.035,.035)}
+function soundClick(){tone(720,.045,"sine",.022)}
+function soundClear(lines=1){const notes=lines>=2?[587,740,880,1175]:[660,880];notes.forEach((n,i)=>tone(n,.17,"sine",.035,i*.065));}
+function soundCombo(level=2){const notes=level>=4?[523,659,784,988,1175]:[523,659,784];notes.forEach((n,i)=>tone(n,.22,"triangle",.032,i*.085));}
 function soundPowerup(){tone(440,.1,"triangle",.05);tone(660,.12,"triangle",.05,.09);tone(880,.18,"sine",.04,.18)}
 function soundRevive(){soundPowerup();tone(330,.2,"sine",.035,.3)}
 function soundGameOver(){tone(440,.16,"triangle",.05);tone(330,.2,"triangle",.045,.16);tone(220,.32,"sine",.04,.36)}
-function setSoundEnabled(on){soundEnabled=!!on;try{localStorage.setItem(SOUND_KEY,soundEnabled?"1":"0")}catch(e){};["homeSound","pauseSound"].forEach(id=>{const b=$(id);if(b)b.textContent=soundEnabled?"🔊 Sound: On":"🔇 Sound: Off"});}
+function setSoundEnabled(on){soundEnabled=!!on;try{localStorage.setItem(SOUND_KEY,soundEnabled?"1":"0")}catch(e){};if(!soundEnabled&&audioCtx){try{audioCtx.suspend()}catch(e){}}else if(soundEnabled&&audioCtx){try{audioCtx.resume().catch(()=>{})}catch(e){}};["homeSound","pauseSound"].forEach(id=>{const b=$(id);if(b)b.textContent=soundEnabled?"🔊 Sound: On":"🔇 Sound: Off"});}
 document.addEventListener("pointerdown",unlockAudio,{capture:true,passive:true});
 document.addEventListener("touchstart",unlockAudio,{capture:true,passive:true});
 document.addEventListener("click",unlockAudio,{capture:true});
@@ -491,6 +494,7 @@ function finishSnap(){ // end any running snap-back animation right away
 }
 function startDrag(e,i,el){
   if(busy||over||pieces[i].used||drag)return;
+  soundPick();
   e.preventDefault();
   finishSnap();
   if(tutorial)hideHand();
@@ -632,7 +636,6 @@ function place(p,r0,c0){
   const lines=rows.length+cols.length;
   const g=gid;
   if(lines){
-    soundClear();
     streak++;miss=0;               // every clear builds the combo and refills the 3-move window
     const set=new Set();
     rows.forEach(r=>{for(let c=0;c<N;c++)set.add(r*N+c)});
@@ -646,6 +649,8 @@ function place(p,r0,c0){
     const lineBonus=lines*lines*10;
     gained+=lineBonus*streak;      // combo multiplier: x1, x2, x3 ... the longer the combo, the bigger the score
     const word=lines>=3?"Unstoppable!":(streak>1?"Combo "+streak:(lines===2?"Great!":"Good!"));
+    if(streak>1||lines>=2)soundCombo(Math.max(streak,lines));
+    else soundClear(lines);
     popText(word+"\n+"+gained,br.left+br.width/2,br.top+br.height/2,lines>=3||streak>=4?38:(streak>1?33:30));
     if(lines>=3||streak>2)shake();
     lasers(rows,cols);glowBoard();
@@ -1015,11 +1020,12 @@ $("homeContinue").addEventListener("click",()=>{
   $("home").classList.remove("show");homeOpen=false;busy=false;
 });
 $("homeNew").addEventListener("click",()=>{start();homeOpen=false;busy=false;$("home").classList.remove("show")});
-$("homeSound").addEventListener("click",()=>setSoundEnabled(!soundEnabled));
-$("pauseSound").addEventListener("click",()=>setSoundEnabled(!soundEnabled));
-$("homePrivacy").addEventListener("click",openPrivacy);
-$("pausePrivacy").addEventListener("click",openPrivacy);
-$("closePrivacy").addEventListener("click",closePrivacy);
+$("homeSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
+$("pauseSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
+$("homePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
+$("pausePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
+$("closePrivacy").addEventListener("click",()=>{soundClick();closePrivacy()});
+["gear","resume","restart","again","watchAd","giveUp","homeContinue","homeNew"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",soundClick)});
 $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))closePrivacy()});
 setSoundEnabled(soundEnabled);
 function persistOnExit(){saveState()}
