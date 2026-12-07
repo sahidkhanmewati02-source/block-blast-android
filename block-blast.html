@@ -285,6 +285,11 @@ function restoreSavedGame(){
     const raw=JSON.parse(localStorage.getItem(SAVE_KEYS.pieces)||"null");
     if(!Array.isArray(g)||g.length!==N||g.some(r=>!Array.isArray(r)||r.length!==N)||!Array.isArray(raw)||raw.length!==3)return false;
     grid=g;score=Math.max(0,Number(localStorage.getItem(SAVE_KEYS.score))||0);
+    // If the app was closed during the short line-clear animation, finish those clears on resume.
+    const fullRows=[];for(let r=0;r<N;r++)if(grid[r].every(Boolean))fullRows.push(r);
+    const fullCols=[];for(let c=0;c<N;c++){let full=true;for(let r=0;r<N;r++)if(!grid[r][c]){full=false;break}if(full)fullCols.push(c)}
+    fullRows.forEach(r=>{for(let c=0;c<N;c++)grid[r][c]=null});
+    fullCols.forEach(c=>{for(let r=0;r<N;r++)grid[r][c]=null});
     best=Math.max(0,Number(localStorage.getItem(SAVE_KEYS.best))||0,Number(localStorage.getItem(bestKey()))||0);
     pieces=raw.map(p=>({shape:p.shape,color:p.color,h:Math.max(...p.shape.map(x=>x[0]))+1,w:Math.max(...p.shape.map(x=>x[1]))+1,used:!!p.used}));
     const m=JSON.parse(localStorage.getItem(SAVE_KEYS.meta)||"{}");
