@@ -1,4 +1,3 @@
-
 name: Build Block Blast APK
 
 on:
@@ -20,11 +19,14 @@ jobs:
         with:
           channel: stable
 
-      - name: Create Flutter project structure
+      - name: Prepare Flutter source files
         run: |
           mkdir -p lib assets
           if [ -f main.dart ]; then cp main.dart lib/main.dart; fi
           if [ -f block-blast.html ]; then cp block-blast.html assets/block-blast.html; fi
+
+      - name: Generate Android project files
+        run: flutter create --platforms=android --project-name block_blast .
 
       - name: Install dependencies
         run: flutter pub get
@@ -37,4 +39,3 @@ jobs:
         with:
           name: block-blast-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          
