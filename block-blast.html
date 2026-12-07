@@ -142,6 +142,18 @@ body{
 @keyframes ld{0%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
 #hand{position:fixed;left:0;top:0;width:44px;height:58px;z-index:70;pointer-events:none;display:none;margin:0 0 0 -22px;filter:drop-shadow(0 4px 3px rgba(0,0,0,.4))}
 #hand svg{width:100%;height:100%;display:block}
+
+/* ---------- first-launch home screen ---------- */
+#home{position:fixed;inset:0;z-index:250;display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 18px;background:radial-gradient(circle at 50% 25%,#496bd0 0%,#2d438f 48%,#18265f 100%);text-align:center}
+#home.show{display:flex}
+.home-crown{width:112px;height:90px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.3))}
+.home-title{font-size:clamp(42px,12vw,60px);font-weight:1000;line-height:.95;margin:10px 0 24px;text-shadow:0 5px 0 rgba(0,0,0,.25)}
+.home-best{font-size:18px;font-weight:900;color:#ffe08a}
+.home-best strong{display:block;font-size:42px;color:#fff;margin-top:4px}
+.home-actions{width:min(84vw,340px);display:grid;gap:12px;margin-top:26px}
+.home-actions .btn{font-size:20px;padding:16px}
+.home-help{max-width:320px;margin-top:24px;color:#d7e1ff;font-size:14px;line-height:1.5;font-weight:700}
 </style>
 </head>
 <body>
@@ -154,6 +166,16 @@ body{
   <div id="board"></div>
   <div id="tray"></div>
   <div id="banner"></div>
+</div>
+<div id="home" class="show">
+  <div class="home-crown" data-crown></div>
+  <div class="home-title">BLOCK<br>BLAST</div>
+  <div class="home-best">CROWN HIGH SCORE<strong id="homeBest">0</strong></div>
+  <div class="home-actions">
+    <button class="btn" id="homeContinue">▶ Continue</button>
+    <button class="btn gold" id="homeNew">New Game</button>
+  </div>
+  <div class="home-help">Drag the three blocks onto the 8×8 board. Complete rows or columns to clear them. Your game saves automatically.</div>
 </div>
 <div id="ghost"></div>
 <canvas id="fx"></canvas>
@@ -242,6 +264,39 @@ let revivesRemaining=AD_CONFIG.maxRevives,revivesUsed=0,adPending=false,reviveOp
 let tool=null,homeOpen=false,tutorial=false,shown=0,scoreRaf=0,newBestRun=false,startBest=0;
 let cell=40,gap=1,pad=1,tcell=20,slotWpx=100,trayHpx=120;
 function bestKey(){return "bb_best"}
+const SAVE_KEYS={score:"currentScore",best:"bestScore",grid:"grid",pieces:"currentPieces",meta:"bb_game_meta"};
+function saveState(){
+  if(!grid||!pieces||tutorial)return;
+  try{
+    localStorage.setItem(SAVE_KEYS.score,String(score||0));
+    localStorage.setItem(SAVE_KEYS.best,String(best||0));
+    localStorage.setItem(SAVE_KEYS.grid,JSON.stringify(grid));
+    localStorage.setItem(SAVE_KEYS.pieces,JSON.stringify(pieces.map(p=>({shape:p.shape,color:p.color,used:!!p.used}))));
+    localStorage.setItem(SAVE_KEYS.meta,JSON.stringify({streak,miss,revivesRemaining,revivesUsed}));
+    localStorage.setItem(bestKey(),String(best||0));
+  }catch(e){}
+}
+function hasSavedGame(){
+  try{return !!(localStorage.getItem(SAVE_KEYS.grid)&&localStorage.getItem(SAVE_KEYS.pieces)&&localStorage.getItem(SAVE_KEYS.score)!==null)}catch(e){return false}
+}
+function restoreSavedGame(){
+  try{
+    const g=JSON.parse(localStorage.getItem(SAVE_KEYS.grid)||"null");
+    const raw=JSON.parse(localStorage.getItem(SAVE_KEYS.pieces)||"null");
+    if(!Array.isArray(g)||g.length!==N||g.some(r=>!Array.isArray(r)||r.length!==N)||!Array.isArray(raw)||raw.length!==3)return false;
+    grid=g;score=Math.max(0,Number(localStorage.getItem(SAVE_KEYS.score))||0);
+    best=Math.max(0,Number(localStorage.getItem(SAVE_KEYS.best))||0,Number(localStorage.getItem(bestKey()))||0);
+    pieces=raw.map(p=>({shape:p.shape,color:p.color,h:Math.max(...p.shape.map(x=>x[0]))+1,w:Math.max(...p.shape.map(x=>x[1]))+1,used:!!p.used}));
+    const m=JSON.parse(localStorage.getItem(SAVE_KEYS.meta)||"{}");
+    streak=Number(m.streak)||0;miss=Number(m.miss)||0;
+    revivesRemaining=Number.isFinite(m.revivesRemaining)?m.revivesRemaining:AD_CONFIG.maxRevives;
+    revivesUsed=Number(m.revivesUsed)||0;
+    shown=score;over=false;busy=true;homeOpen=true;tutorial=false;
+    $("score").textContent=String(score);$("best").textContent=String(best);$("homeBest").textContent=String(best);
+    $("dia").classList.toggle("on",score>=200);startBest=best;
+    paintBoard();renderTray();return true;
+  }catch(e){return false}
+}
 function loadBest(){best=0;try{best=parseInt(localStorage.getItem(bestKey())||"0",10)||0}catch(e){}}
 function setCol(el,col){el.style.setProperty("--f",col[0]);el.style.setProperty("--h",col[1]);el.style.setProperty("--l",col[2])}
 
@@ -491,6 +546,7 @@ function setScore(v){
   $("dia").classList.toggle("on",score>=200);
   if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
   $("best").textContent=best;
+  saveState();
 }
 function cellPos(i,br){ // centre of a board cell from one cached board rect
   const step=cell+gap,bw=boardEl.clientLeft;
@@ -550,6 +606,7 @@ function next(){
   if(pieces.every(p=>p.used))newTray();
   else {pieces.forEach(p=>{if(p.el){p.el.classList.toggle("used",p.used)}});updateDim()}
   busy=false;
+  saveState();
   const rem=pieces.filter(p=>!p.used);
   if(!rem.some(fitsAnywhere))noMoves();
 }
@@ -651,6 +708,7 @@ function doRevive(){
     paintBoard();
     reviveTray();   // 3 fresh pieces that can all be placed on the cleared board
     busy=false;
+    saveState();
     showToast("Keep Playing!");
   },list.length?400:0);
 }
@@ -740,7 +798,8 @@ function start(){
   $("pause").classList.remove("show");
   loadBest();startBest=best;
   score=0;shown=0;$("score").textContent="0";$("best").textContent=best;$("dia").classList.remove("on");
-  paintBoard();newTray();
+  paintBoard();newTray();saveState();
+  $("home").classList.remove("show");
 }
 
 // ---- Splash + one-time tutorial ----
@@ -786,13 +845,15 @@ function finishTutorial(){
   later(()=>{if(g===gid)start()},1500);
 }
 function boot(){
-  start();busy=true;
-  let seen=false;try{seen=localStorage.getItem("bb_tut")==="1"}catch(e){}
-  setTimeout(()=>{
-    const sp=$("splash");sp.classList.add("fade");
-    setTimeout(()=>sp.remove(),500);
-    if(seen)busy=false;else startTutorial();
-  },2200);
+  loadBest();
+  const restored=restoreSavedGame();
+  if(!restored)start();
+  busy=true;homeOpen=true;
+  $("homeBest").textContent=String(best);
+  $("homeContinue").textContent=restored?"▶ Continue":"▶ Play";
+  $("home").classList.add("show");
+  const sp=$("splash");
+  setTimeout(()=>{sp.classList.add("fade");setTimeout(()=>sp.remove(),500)},900);
 }
 // ---- Settings (gear) ----
 function openPause(){if(busy||over||reviveOpen||drag||tutorial)return;busy=true;homeOpen=true;$("pause").classList.add("show")}
@@ -877,6 +938,14 @@ $("giveUp").addEventListener("click",giveUp);
 $("gear").addEventListener("click",openPause);
 $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start()});
+$("homeContinue").addEventListener("click",()=>{
+  if(!hasSavedGame()){start()}else if(!restoreSavedGame()){start()}
+  $("home").classList.remove("show");homeOpen=false;busy=false;
+});
+$("homeNew").addEventListener("click",()=>{start();homeOpen=false;busy=false;$("home").classList.remove("show")});
+function persistOnExit(){saveState()}
+window.addEventListener("pagehide",persistOnExit);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistOnExit()});
 document.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();if(!drag){renderTray()}},120)});
