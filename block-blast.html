@@ -306,11 +306,12 @@ function tone(freq,duration,type="sine",volume=.045,delay=0){
   if(!soundEnabled)return;unlockAudio();if(!audioCtx)return;
   try{const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.025);}catch(e){}
 }
-function soundPick(){tone(560,.055,"sine",.025);tone(760,.075,"triangle",.018,.025)}
-function soundPlace(){tone(300,.085,"triangle",.04);tone(470,.11,"sine",.035,.035)}
-function soundClick(){tone(720,.045,"sine",.022)}
-function soundClear(lines=1){const notes=lines>=2?[587,740,880,1175]:[660,880];notes.forEach((n,i)=>tone(n,.17,"sine",.035,i*.065));}
-function soundCombo(level=2){const notes=level>=4?[523,659,784,988,1175]:[523,659,784];notes.forEach((n,i)=>tone(n,.22,"triangle",.032,i*.085));}
+function soundReveal(){[523,659,784,1047].forEach((n,i)=>tone(n,.28,"sine",.028,i*.095));tone(1568,.38,"triangle",.018,.31)}
+function soundPick(){tone(620,.07,"sine",.022);tone(880,.09,"triangle",.018,.025);tone(1240,.055,"sine",.009,.045)}
+function soundPlace(){tone(245,.09,"triangle",.035);tone(390,.105,"sine",.03,.025);tone(590,.075,"triangle",.018,.055)}
+function soundClick(){tone(680,.04,"sine",.019);tone(920,.055,"triangle",.012,.018)}
+function soundClear(lines=1){tone(420,.12,"sine",.018);tone(660,.16,"triangle",.03,.045);[880,1175,1568].forEach((n,i)=>tone(n,.19,"sine",.026,i*.055+.09));}
+function soundCombo(level=2){const notes=level>=4?[523,659,784,988,1175,1568]:[523,659,784,988];notes.forEach((n,i)=>tone(n,.23,"triangle",.03,i*.075));tone(1047,.24,"sine",.025,notes.length*.075);}
 function soundPowerup(){tone(440,.1,"triangle",.05);tone(660,.12,"triangle",.05,.09);tone(880,.18,"sine",.04,.18)}
 function soundRevive(){soundPowerup();tone(330,.2,"sine",.035,.3)}
 function soundGameOver(){tone(440,.16,"triangle",.05);tone(330,.2,"triangle",.045,.16);tone(220,.32,"sine",.04,.36)}
@@ -883,6 +884,7 @@ function start(){
   loadBest();startBest=best;
   score=0;shown=0;$("score").textContent="0";$("best").textContent=best;$("dia").classList.remove("on");
   paintBoard();newTray();saveState();
+  soundReveal();
   $("home").classList.remove("show");
 }
 
@@ -940,8 +942,8 @@ function boot(){
   setTimeout(()=>{sp.classList.add("fade");setTimeout(()=>sp.remove(),500)},900);
 }
 // ---- Settings (gear) ----
-function openPause(){if(busy||over||reviveOpen||drag||tutorial)return;busy=true;homeOpen=true;$("pause").classList.add("show")}
-function closePause(){homeOpen=false;busy=false;$("pause").classList.remove("show")}
+function openPause(){if(busy||over||reviveOpen||drag||tutorial)return;soundClick();busy=true;homeOpen=true;$("pause").classList.add("show")}
+function closePause(){soundClick();homeOpen=false;busy=false;$("pause").classList.remove("show")}
 function openPrivacy(){$("privacyModal").classList.add("show")}
 function closePrivacy(){$("privacyModal").classList.remove("show")}
 
