@@ -152,6 +152,17 @@ body{
 .home-actions .btn{font-size:20px;padding:16px}
 .home-extra{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;margin:0}
 .home-extra .btn{font-size:14px;padding:10px 24px}
+#moreGamesModal{position:fixed;inset:0;z-index:410;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(7,10,35,.9)}
+#moreGamesModal.show{display:flex}
+.more-games-card{width:min(92vw,440px);max-height:82vh;overflow:auto;padding:22px 18px;border-radius:18px;text-align:left;background:linear-gradient(180deg,#4457ad,#293d83);border:2px solid #8197ed;box-shadow:0 12px 36px rgba(0,0,0,.45);touch-action:pan-y}
+.more-games-card h2{margin:0 0 14px;text-align:center;color:#ffd34d;font-size:25px}
+.more-game-item{display:flex;align-items:center;gap:12px;padding:11px;margin:10px 0;border-radius:12px;background:rgba(10,18,55,.45);border:1px solid #7188d0}
+.more-game-item img{width:58px;height:58px;object-fit:cover;border-radius:10px;background:#202c65;flex:none}
+.more-game-item .game-info{min-width:0;flex:1}
+.more-game-item strong{display:block;font-size:16px;color:#fff}
+.more-game-item small{display:block;color:#d4defe;margin-top:3px;overflow-wrap:anywhere}
+.more-game-item button{width:auto;min-width:76px;padding:9px 12px;margin:0;font-size:14px}
+#moreGamesList .empty-games{text-align:center;color:#e0e7ff;padding:20px 8px}
 #privacyModal{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(7,10,35,.88)}
 #privacyModal.show{display:flex}
 .privacy-card{width:min(92vw,440px);max-height:82vh;overflow:auto;padding:22px 18px;border-radius:18px;text-align:left;background:linear-gradient(180deg,#4457ad,#293d83);border:2px solid #8197ed;box-shadow:0 12px 36px rgba(0,0,0,.45);touch-action:pan-y}
@@ -179,6 +190,7 @@ body{
   <div class="home-title">BLOCK<br>BLAST</div>
   <div class="home-actions">
     <button class="btn gold" id="homeContinue">▶ Classic</button>
+    <button class="btn" id="homeMoreGames" type="button">🎮 More Games</button>
   </div>
   <div class="home-extra">
     <button class="btn ghost" id="homePrivacy" type="button">Privacy Policy</button>
@@ -187,6 +199,13 @@ body{
 <div id="ghost"></div>
 <canvas id="fx"></canvas>
 <div id="toast"></div>
+<div id="moreGamesModal" role="dialog" aria-modal="true" aria-labelledby="moreGamesTitle">
+  <div class="more-games-card">
+    <h2 id="moreGamesTitle">🎮 More Games</h2>
+    <div id="moreGamesList"><div class="empty-games">Loading games…</div></div>
+    <button class="btn gold" id="closeMoreGames" type="button">Close</button>
+  </div>
+</div>
 <div id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
   <div class="privacy-card">
     <h2 id="privacyTitle">Privacy Policy</h2>
@@ -957,6 +976,32 @@ function openPause(){if(busy||over||reviveOpen||drag||tutorial)return;soundClick
 function closePause(){soundClick();homeOpen=false;busy=false;$("pause").classList.remove("show")}
 function openPrivacy(){$("privacyModal").classList.add("show")}
 function closePrivacy(){$("privacyModal").classList.remove("show")}
+const MORE_GAMES_URL="https://block-blast-control-default-rtdb.asia-southeast1.firebasedatabase.app/moreGames.json";
+async function openMoreGames(){
+  soundClick();
+  const modal=$("moreGamesModal"),list=$("moreGamesList");
+  modal.classList.add("show");list.innerHTML='<div class="empty-games">Loading games…</div>';
+  try{
+    const response=await fetch(MORE_GAMES_URL,{cache:"no-store"});
+    if(!response.ok)throw new Error("Could not load games");
+    const data=await response.json();
+    const games=data&&typeof data==="object"?Object.entries(data).filter(([k,v])=>v&&v.enabled!==false&&v.name&&v.url):[];
+    list.replaceChildren();
+    if(!games.length){const empty=document.createElement("div");empty.className="empty-games";empty.textContent="Abhi koi game add nahi kiya gaya hai.";list.appendChild(empty);return;}
+    games.forEach(([key,game])=>{
+      const item=document.createElement("div");item.className="more-game-item";
+      if(game.image){const img=document.createElement("img");img.src=game.image;img.alt="";img.loading="lazy";img.onerror=()=>img.remove();item.appendChild(img);}
+      const info=document.createElement("div");info.className="game-info";
+      const name=document.createElement("strong");name.textContent=game.name;info.appendChild(name);
+      if(game.description){const desc=document.createElement("small");desc.textContent=game.description;info.appendChild(desc);}
+      item.appendChild(info);
+      const play=document.createElement("button");play.className="btn gold";play.type="button";play.textContent="Play";
+      play.addEventListener("click",()=>{if(/^https:\/\//i.test(game.url))window.location.href=game.url;});
+      item.appendChild(play);list.appendChild(item);
+    });
+  }catch(e){list.innerHTML='<div class="empty-games">Games load nahi hue. Internet connection check karo.</div>';}
+}
+function closeMoreGames(){$("moreGamesModal").classList.remove("show")}
 
 // ---- Effects: hard-capped, self-cleaning ----
 const MAX_PARTS=60,MAX_POPS=3;
@@ -1044,6 +1089,9 @@ $("homeContinue").addEventListener("click",()=>{
 });
 const homeSettingsEl=$("homeSettings");if(homeSettingsEl)homeSettingsEl.addEventListener("click",openPause);
 $("pauseSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
+$("homeMoreGames").addEventListener("click",openMoreGames);
+$("closeMoreGames").addEventListener("click",closeMoreGames);
+$("moreGamesModal").addEventListener("click",e=>{if(e.target===$("moreGamesModal"))closeMoreGames()});
 $("homePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
 $("pausePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
 $("closePrivacy").addEventListener("click",()=>{soundClick();closePrivacy()});
