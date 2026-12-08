@@ -10,6 +10,7 @@ void main() async {
 
 class BlockBlastApp extends StatelessWidget {
   const BlockBlastApp({super.key});
+
   @override
   Widget build(BuildContext context) => const MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -19,35 +20,43 @@ class BlockBlastApp extends StatelessWidget {
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key});
+
   @override
   State<GameScreen> createState() => _GameScreenState();
 }
 
 class _GameScreenState extends State<GameScreen> {
   late final WebViewController controller;
+  String? loadError;
 
   @override
   void initState() {
     super.initState();
-    controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..addJavaScriptChannel(
-        'PostScoreAdChannel',
-        onMessageReceived: (JavaScriptMessage message) {
-          // AdMob interstitial hook: message.message may contain score/event data.
-          // Add the AdMob SDK and show an interstitial here when ready.
-          debugPrint('PostScoreAdChannel: ${message.message}');
-        },
-      )
-      ..setBackgroundColor(const Color(0xFF323B78))
-      ..loadFlutterAsset('assets/block-blast.html');
+    _loadGame();
   }
 
-  Future<bool> _handleBack() async {
-    // Keep Android back from closing the game accidentally.
-    // If desired later, show an in-game confirmation dialog here.
-    return false;
+  Future<void> _loadGame() async {
+    controller = WebViewController();
+    try {
+      await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await controller.addJavaScriptChannel(
+        'PostScoreAdChannel',
+        onMessageReceived: (JavaScriptMessage message) {
+          // Reserved placeholder for the optional post-score ad integration.
+          debugPrint('PostScoreAdChannel: ${message.message}');
+        },
+      );
+      await controller.setBackgroundColor(const Color(0xFF323B78));
+      await controller.loadFlutterAsset('assets/block-blast.html');
+    } catch (error, stack) {
+      debugPrint('Block Blast asset load failed: $error');
+      debugPrintStack(stackTrace: stack);
+      if (mounted) setState(() => loadError = error.toString());
+    }
+    if (mounted) setState(() {});
   }
+
+  Future<bool> _handleBack() async => false;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -55,22 +64,24 @@ class _GameScreenState extends State<GameScreen> {
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop) _handleBack();
         },
-        child: const Scaffold(
-          backgroundColor: Color(0xFF323B78),
+        child: Scaffold(
+          backgroundColor: const Color(0xFF323B78),
           body: SafeArea(
             top: false,
             bottom: false,
-            child: _GameWebView(),
+            child: loadError != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'Game file load nahi ho payi. App ko rebuild karke dobara install karein.\\n\\n$loadError',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  )
+                : WebViewWidget(controller: controller),
           ),
         ),
       );
-}
-
-class _GameWebView extends StatelessWidget {
-  const _GameWebView();
-  @override
-  Widget build(BuildContext context) {
-    final state = context.findAncestorStateOfType<_GameScreenState>()!;
-    return WebViewWidget(controller: state.controller);
-  }
 }
