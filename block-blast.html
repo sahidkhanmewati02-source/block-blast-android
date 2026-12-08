@@ -1110,6 +1110,8 @@ $("closePrivacy").addEventListener("click",()=>{soundClick();closePrivacy()});
 $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))closePrivacy()});
 setSoundEnabled(soundEnabled);
 function persistOnExit(){saveState()}
+// Expose a stable save hook for the native Flutter lifecycle observer.
+window.saveBlockBlastProgress = persistOnExit;
 window.addEventListener("pagehide",persistOnExit);
 window.addEventListener("blur",persistOnExit);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistOnExit()});
