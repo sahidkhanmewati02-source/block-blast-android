@@ -172,6 +172,16 @@ body{
 .privacy-card p{margin:6px 0}
 .privacy-card ul{padding-left:20px;margin:5px 0}
 .privacy-card .btn{margin-top:12px}
+
+/* More Games in-app player and dynamic social links */
+#homeSocial{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+#homeSocial a{display:none;text-decoration:none;color:#fff;background:rgba(9,20,61,.55);border:1px solid #9bb6ff;border-radius:22px;padding:9px 15px;font-size:13px;font-weight:800}
+#embeddedGameModal{position:fixed;inset:0;z-index:700;display:none;background:#080d20;flex-direction:column}
+#embeddedGameModal.show{display:flex}
+#embeddedGameBar{height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:6px 12px;background:#18295c;color:#fff}
+#embeddedGameTitle{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+#embeddedGameClose{border:0;border-radius:9px;padding:8px 14px;background:#f6c453;color:#17130a;font-weight:900}
+#embeddedGameFrame{border:0;display:block;width:100%;height:calc(100% - 52px);background:#fff;flex:1}
 </style>
 </head>
 <body>
@@ -192,7 +202,7 @@ body{
     <button class="btn gold" id="homeContinue">▶ Classic</button>
     <button class="btn" id="homeMoreGames" type="button">🎮 More Games</button>
   </div>
-  <div class="home-extra">
+  <div id="homeSocial" aria-label="Official social links"><a id="homeYoutube" href="#" target="_blank" rel="noopener">▶ YouTube</a><a id="homeTelegram" href="#" target="_blank" rel="noopener">✈ Telegram</a></div>\n  <div class="home-extra">
     <button class="btn ghost" id="homePrivacy" type="button">Privacy Policy</button>
   </div>
 </div>
@@ -206,7 +216,7 @@ body{
     <button class="btn gold" id="closeMoreGames" type="button">Close</button>
   </div>
 </div>
-<div id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+<div id="embeddedGameModal" role="dialog" aria-modal="true"><div id="embeddedGameBar"><span id="embeddedGameTitle">Game</span><button id="embeddedGameClose" type="button">✕ Back</button></div><iframe id="embeddedGameFrame" title="More game" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write"></iframe></div>\n<div id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
   <div class="privacy-card">
     <h2 id="privacyTitle">Privacy Policy</h2>
     <p><b>Block Blast</b> game aapke device par locally run hota hai. Is policy mein bataya gaya hai ki game ka data kaise handle hota hai.</p>
@@ -994,7 +1004,31 @@ function openPause(){if(busy||over||reviveOpen||drag||tutorial)return;soundClick
 function closePause(){soundClick();homeOpen=false;busy=false;$("pause").classList.remove("show")}
 function openPrivacy(){$("privacyModal").classList.add("show")}
 function closePrivacy(){$("privacyModal").classList.remove("show")}
-const MORE_GAMES_URL="https://block-blast-control-default-rtdb.asia-southeast1.firebasedatabase.app/moreGames.json";
+
+const SOCIAL_LINKS_URL="https://block-blast-control-default-rtdb.asia-southeast1.firebasedatabase.app/socialLinks.json";
+async function loadHomeSocialLinks(){
+ try{
+  const r=await fetch(SOCIAL_LINKS_URL,{cache:"no-store"});if(!r.ok)return;
+  const v=await r.json()||{};
+  [["youtube","homeYoutube"],["telegram","homeTelegram"]].forEach(([key,id])=>{
+   const el=$(id),url=typeof v[key]==="string"?v[key].trim():"";
+   if(el&&/^https:\/\//i.test(url)){el.href=url;el.style.display="inline-flex";}
+  });
+ }catch(e){}
+}
+function launchMoreGame(game){
+ const modal=$("embeddedGameModal"),frame=$("embeddedGameFrame"),title=$("embeddedGameTitle");
+ if(!modal||!frame||!/^https:\/\//i.test(game.url))return;
+ soundClick();title.textContent=game.name||"More Game";
+ try{saveState();}catch(e){}
+ frame.src=game.url;modal.classList.add("show");
+}
+function closeEmbeddedGame(){
+ const modal=$("embeddedGameModal"),frame=$("embeddedGameFrame");
+ if(frame)frame.src="about:blank";
+ if(modal)modal.classList.remove("show");
+}
+\nconst MORE_GAMES_URL="https://block-blast-control-default-rtdb.asia-southeast1.firebasedatabase.app/moreGames.json";
 async function openMoreGames(){
   soundClick();
   const modal=$("moreGamesModal"),list=$("moreGamesList");
@@ -1014,7 +1048,7 @@ async function openMoreGames(){
       if(game.description){const desc=document.createElement("small");desc.textContent=game.description;info.appendChild(desc);}
       item.appendChild(info);
       const play=document.createElement("button");play.className="btn gold";play.type="button";play.textContent="Play";
-      play.addEventListener("click",()=>{if(/^https:\/\//i.test(game.url))window.location.href=game.url;});
+      play.addEventListener("click",()=>{if(/^https:\/\//i.test(game.url))launchMoreGame(game);});
       item.appendChild(play);list.appendChild(item);
     });
   }catch(e){list.innerHTML='<div class="empty-games">Games load nahi hue. Internet connection check karo.</div>';}
@@ -1120,7 +1154,7 @@ $("homeContinue").addEventListener("click",e=>{
 });
 const homeSettingsEl=$("homeSettings");if(homeSettingsEl)homeSettingsEl.addEventListener("click",openPause);
 $("pauseSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
-$("homeMoreGames").addEventListener("click",openMoreGames);
+$("homeMoreGames").addEventListener("click",openMoreGames);\n$("embeddedGameClose").addEventListener("click",closeEmbeddedGame);
 $("closeMoreGames").addEventListener("click",closeMoreGames);
 $("moreGamesModal").addEventListener("click",e=>{if(e.target===$("moreGamesModal"))closeMoreGames()});
 $("homePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
