@@ -245,9 +245,9 @@ body{
 /* Independent 1.8s escape hatch: never leave the app covered by the splash. */
 (function(){
   setTimeout(function(){
-    var home=document.getElementById("home");
+    // boot() owns the home/game transition. Never re-open Home from this timer,
+    // because it may fire after the player has already tapped Play Classic.
     var splash=document.getElementById("splash");
-    if(home)home.classList.add("show");
     if(splash)splash.remove();
   },1800);
 })();
@@ -706,7 +706,10 @@ function place(p,r0,c0){
     later(()=>{
       if(g!==gid)return; // game was restarted during the blast
       set.forEach(i=>{grid[Math.floor(i/N)][i%N]=null});
-      paintBoard();next();
+      paintBoard();
+      // Persist the post-clear board too, not only the transient full-line state.
+      saveState();
+      next();
     },380);
   }else{
     // no clear: the combo survives up to 3 placements in a row without a clear, then restarts from 0
@@ -1093,10 +1096,23 @@ $("giveUp").addEventListener("click",giveUp);
 $("gear").addEventListener("click",openPause);
 $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start()});
-$("homeContinue").addEventListener("click",()=>{
-  // Automatically resume an unfinished round; otherwise start a fresh round.
-  if(!hasSavedGame()||!restoreSavedGame())start();
-  $("home").classList.remove("show");homeOpen=false;busy=false;
+let launchingClassic=false;
+$("homeContinue").addEventListener("click",e=>{
+  // Guard against repeated taps/click dispatch while the screen is transitioning.
+  if(launchingClassic)return;
+  launchingClassic=true;
+  e.preventDefault();
+  soundClick();
+  try{
+    // Resume the unfinished round; only create a fresh round if no valid save exists.
+    if(!hasSavedGame()||!restoreSavedGame())start();
+    $("home").classList.remove("show");
+    homeOpen=false;
+    busy=false;
+  }finally{
+    // Keep the guard set until the next frame so a duplicate event cannot bounce screens.
+    requestAnimationFrame(()=>{launchingClassic=false});
+  }
 });
 const homeSettingsEl=$("homeSettings");if(homeSettingsEl)homeSettingsEl.addEventListener("click",openPause);
 $("pauseSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
@@ -1106,7 +1122,7 @@ $("moreGamesModal").addEventListener("click",e=>{if(e.target===$("moreGamesModal
 $("homePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
 $("pausePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
 $("closePrivacy").addEventListener("click",()=>{soundClick();closePrivacy()});
-["gear","resume","restart","again","watchAd","giveUp","homeContinue","homeSettings"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",soundClick)});
+["gear","resume","restart","again","watchAd","giveUp","homeSettings"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",soundClick)});
 $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))closePrivacy()});
 setSoundEnabled(soundEnabled);
 function persistOnExit(){saveState()}
