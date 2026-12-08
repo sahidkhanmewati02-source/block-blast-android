@@ -222,6 +222,17 @@ body{
   <div class="sub">ADVENTURE MASTER</div>
   <div class="loader"><i></i><i></i><i></i><i></i></div>
 </div>
+<script>
+/* Independent 1.8s escape hatch: never leave the app covered by the splash. */
+(function(){
+  setTimeout(function(){
+    var home=document.getElementById("home");
+    var splash=document.getElementById("splash");
+    if(home)home.classList.add("show");
+    if(splash)splash.remove();
+  },1800);
+})();
+</script>
 
 <div id="revive"><div class="card">
   <h2>Out of moves!</h2><p>No block fits on the board</p>
@@ -340,12 +351,21 @@ function hasSavedGame(){
     return valid&&active!=="0";
   }catch(e){return false}
 }
+function safeJsonParse(raw,fallback){
+  try{return raw==null||raw===""?fallback:JSON.parse(raw)}catch(e){return fallback}
+}
+function clearBrokenSave(){
+  try{[SAVE_KEYS.score,SAVE_KEYS.grid,SAVE_KEYS.pieces,SAVE_KEYS.meta,SAVE_KEYS.active].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  score=0;shown=0;streak=0;miss=0;
+}
 function restoreSavedGame(){
   try{
     if(!hasSavedGame())return false;
-    const g=JSON.parse(localStorage.getItem(SAVE_KEYS.grid)||"null");
-    const raw=JSON.parse(localStorage.getItem(SAVE_KEYS.pieces)||"null");
-    if(!Array.isArray(g)||g.length!==N||g.some(r=>!Array.isArray(r)||r.length!==N)||!Array.isArray(raw)||raw.length!==3)return false;
+    const g=safeJsonParse(localStorage.getItem(SAVE_KEYS.grid),null);
+    const raw=safeJsonParse(localStorage.getItem(SAVE_KEYS.pieces),null);
+    if(!Array.isArray(g)||g.length!==N||g.some(r=>!Array.isArray(r)||r.length!==N)||!Array.isArray(raw)||raw.length!==3){
+      clearBrokenSave();return false;
+    }
     grid=g;score=Math.max(0,Number(localStorage.getItem(SAVE_KEYS.score))||0);
     // If the app was closed during the short line-clear animation, finish those clears on resume.
     const fullRows=[];for(let r=0;r<N;r++)if(grid[r].every(Boolean))fullRows.push(r);
@@ -354,7 +374,7 @@ function restoreSavedGame(){
     fullCols.forEach(c=>{for(let r=0;r<N;r++)grid[r][c]=null});
     best=Math.max(0,Number(localStorage.getItem(SAVE_KEYS.best))||0,Number(localStorage.getItem(bestKey()))||0);
     pieces=raw.map(p=>({shape:p.shape,color:p.color,h:Math.max(...p.shape.map(x=>x[0]))+1,w:Math.max(...p.shape.map(x=>x[1]))+1,used:!!p.used}));
-    const m=JSON.parse(localStorage.getItem(SAVE_KEYS.meta)||"{}");
+    const m=safeJsonParse(localStorage.getItem(SAVE_KEYS.meta),{});
     streak=Number(m.streak)||0;miss=Number(m.miss)||0;
     revivesRemaining=Number.isFinite(m.revivesRemaining)?m.revivesRemaining:AD_CONFIG.maxRevives;
     revivesUsed=Number(m.revivesUsed)||0;
@@ -926,11 +946,11 @@ function boot(){
   const restored=restoreSavedGame();
   if(!restored)start();
   busy=true;homeOpen=true;
-  $("homeBest").textContent=String(best);
+  const homeBestEl=$("homeBest");if(homeBestEl)homeBestEl.textContent=String(best);
   $("homeContinue").textContent="▶ Play Classic";
   $("home").classList.add("show");
   const sp=$("splash");
-  setTimeout(()=>{sp.classList.add("fade");setTimeout(()=>sp.remove(),500)},900);
+  if(sp){sp.classList.add("fade");setTimeout(()=>{if(sp.isConnected)sp.remove()},450);}
 }
 // ---- Settings (gear) ----
 function openPause(){if(busy||over||reviveOpen||drag||tutorial)return;soundClick();busy=true;homeOpen=true;$("pause").classList.add("show")}
@@ -1022,7 +1042,7 @@ $("homeContinue").addEventListener("click",()=>{
   if(!hasSavedGame()||!restoreSavedGame())start();
   $("home").classList.remove("show");homeOpen=false;busy=false;
 });
-$("homeSettings").addEventListener("click",openPause);
+const homeSettingsEl=$("homeSettings");if(homeSettingsEl)homeSettingsEl.addEventListener("click",openPause);
 $("pauseSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
 $("homePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
 $("pausePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
@@ -1036,7 +1056,17 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 document.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();if(!drag){renderTray()}},120)});
-build();initBanner();layout();boot();
+// Each startup stage is isolated: an optional feature must never trap the player on splash.
+try{build()}catch(e){console.error("Block Blast build:",e)}
+try{initBanner()}catch(e){console.error("Block Blast banner:",e)}
+try{layout()}catch(e){console.error("Block Blast layout:",e)}
+try{boot()}catch(e){
+  console.error("Block Blast boot:",e);
+  try{clearBrokenSave();start()}catch(startError){console.error("Block Blast recovery:",startError)}
+  const homeEl=$("home");if(homeEl){homeOpen=true;busy=true;homeEl.classList.add("show")}
+  const splashEl=$("splash");if(splashEl)splashEl.remove();
+}
+
 })();
 </script>
 </body>
