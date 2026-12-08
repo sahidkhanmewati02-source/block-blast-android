@@ -155,9 +155,14 @@ body{
 .home-actions .btn{font-size:20px;padding:16px}
 .home-help{max-width:320px;margin-top:24px;color:#d7e1ff;font-size:14px;line-height:1.5;font-weight:700}
 
-.home-extra{width:min(84vw,340px);display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.home-extra .btn,.settings-extra .btn{font-size:14px;padding:11px 8px}
+.home-settings{position:absolute;top:max(18px,env(safe-area-inset-top));right:18px;width:48px;height:48px;border-radius:15px;border:1px solid rgba(255,255,255,.45);background:linear-gradient(145deg,#5d8df2,#3154bd);color:#fff;font-size:25px;box-shadow:0 5px 0 #203d8d,0 9px 20px #07153b66;display:grid;place-items:center}
+.home-extra{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;margin:0}
+.home-extra .btn{font-size:14px;padding:10px 24px}
+.home-title{font-size:clamp(58px,15vw,78px);font-weight:1000;line-height:.9;letter-spacing:1px;color:#fff;text-shadow:0 3px 0 #67baff,0 6px 0 #2454b6,0 9px 0 #183b8d,0 12px 22px #07153b99; -webkit-text-stroke:1px #d8efff}
+.home-crown{filter:drop-shadow(0 4px 2px #142b65aa)}
+.home-actions{margin-top:30px}
 .settings-extra{display:grid;gap:10px;margin-top:12px}
+.settings-extra .btn{font-size:14px;padding:11px 8px}
 #privacyModal{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(7,10,35,.88)}
 #privacyModal.show{display:flex}
 .privacy-card{width:min(92vw,440px);max-height:82vh;overflow:auto;padding:22px 18px;border-radius:18px;text-align:left;background:linear-gradient(180deg,#4457ad,#293d83);border:2px solid #8197ed;box-shadow:0 12px 36px rgba(0,0,0,.45);touch-action:pan-y}
@@ -181,6 +186,7 @@ body{
   <div id="banner"></div>
 </div>
 <div id="home" class="show">
+  <button class="home-settings" id="homeSettings" type="button" aria-label="Settings">⚙</button>
   <div class="home-crown" data-crown></div>
   <div class="home-title">BLOCK<br>BLAST</div>
   <div class="home-best">CROWN HIGH SCORE<strong id="homeBest">0</strong></div>
@@ -188,10 +194,8 @@ body{
     <button class="btn gold" id="homeContinue">▶ Play Classic</button>
   </div>
   <div class="home-extra">
-    <button class="btn ghost" id="homeSound" type="button">🔊 Sound: On</button>
     <button class="btn ghost" id="homePrivacy" type="button">Privacy Policy</button>
   </div>
-  <div class="home-help">Drag the three blocks onto the 8×8 board. Complete rows or columns to clear them. Your game saves automatically.</div>
 </div>
 <div id="ghost"></div>
 <canvas id="fx"></canvas>
@@ -1031,12 +1035,12 @@ $("homeContinue").addEventListener("click",()=>{
   if(!hasSavedGame()||!restoreSavedGame())start();
   $("home").classList.remove("show");homeOpen=false;busy=false;
 });
-$("homeSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
+$("homeSettings").addEventListener("click",openPause);
 $("pauseSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
 $("homePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
 $("pausePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
 $("closePrivacy").addEventListener("click",()=>{soundClick();closePrivacy()});
-["gear","resume","restart","again","watchAd","giveUp","homeContinue"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",soundClick)});
+["gear","resume","restart","again","watchAd","giveUp","homeContinue","homeSettings"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",soundClick)});
 $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))closePrivacy()});
 setSoundEnabled(soundEnabled);
 function persistOnExit(){saveState()}
