@@ -353,6 +353,12 @@ const SAVE_KEYS={score:"currentScore",best:"bestScore",grid:"grid",pieces:"curre
 function saveState(){
   if(!grid||!pieces||tutorial)return;
   try{
+    // A completed round must never become active again because of a later
+    // pagehide/visibilitychange/blur event.
+    if(over){
+      localStorage.setItem(SAVE_KEYS.active,"0");
+      return;
+    }
     localStorage.setItem(SAVE_KEYS.score,String(score||0));
     localStorage.setItem(SAVE_KEYS.best,String(best||0));
     localStorage.setItem(SAVE_KEYS.grid,JSON.stringify(grid));
@@ -665,6 +671,9 @@ function place(p,r0,c0){
   busy=true;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
+  // Persist the placed blocks and consumed piece immediately, before effects
+  // or delayed line-clear animations run.
+  saveState();
   let gained=p.shape.length;
   paintBoard();
   // find full lines
@@ -807,6 +816,8 @@ function doRevive(){
   revivesRemaining--;revivesUsed++;
   reviveOpen=false;adPending=false;reviveEl.classList.remove("show");
   streak=0;miss=0;busy=true;finishSnap();clearPreview();
+  // Record the revive use immediately; the cleared board is saved below too.
+  saveState();
   const g=gid,list=pickCrowded(),br=boardEl.getBoundingClientRect();
   list.forEach(i=>{ // blast the crowded cells away
     cells[i].classList.add("blast");
@@ -1100,6 +1111,7 @@ $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))c
 setSoundEnabled(soundEnabled);
 function persistOnExit(){saveState()}
 window.addEventListener("pagehide",persistOnExit);
+window.addEventListener("blur",persistOnExit);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistOnExit()});
 document.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
 document.addEventListener("contextmenu",e=>e.preventDefault());
