@@ -25,14 +25,43 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   late final WebViewController controller;
   String? loadError;
+  bool _webViewReady = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadGame();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_webViewReady) return;
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      controller.runJavaScript(
+        'if (window.saveBlockBlastProgress) { window.saveBlockBlastProgress(); }',
+      ).catchError((error) {
+        debugPrint('Block Blast background save failed: $error');
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_webViewReady) {
+      controller.runJavaScript(
+        'if (window.saveBlockBlastProgress) { window.saveBlockBlastProgress(); }',
+      ).catchError((error) {
+        debugPrint('Block Blast dispose save failed: $error');
+      });
+    }
+    super.dispose();
   }
 
   Future<void> _loadGame() async {
@@ -48,6 +77,7 @@ class _GameScreenState extends State<GameScreen> {
       );
       await controller.setBackgroundColor(const Color(0xFF323B78));
       await controller.loadFlutterAsset('assets/block-blast.html');
+      _webViewReady = true;
     } catch (error, stack) {
       debugPrint('Block Blast asset load failed: $error');
       debugPrintStack(stackTrace: stack);
