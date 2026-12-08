@@ -31,14 +31,98 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Configure Android release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=app/upload-keystore.jks
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle = Path("android/app/build.gradle.kts")
+          if not gradle.exists():
+              raise SystemExit("Expected Kotlin Gradle file android/app/build.gradle.kts was not generated.")
+
+          source = gradle.read_text()
+
+          imports = "import java.util.Properties\nimport java.io.FileInputStream\n\n"
+          if "import java.util.Properties" not in source:
+              source = imports + source
+
+          properties = """val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+          }
+
+          """
+          if "val keystoreProperties = Properties()" not in source:
+              marker = "android {"
+              if marker not in source:
+                  raise SystemExit("Could not find android block in build.gradle.kts")
+              source = source.replace(marker, properties + marker, 1)
+
+          signing = """    signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+
+          """
+          if 'create("release")' not in source:
+              marker = "    buildTypes {"
+              if marker not in source:
+                  raise SystemExit("Could not find buildTypes block in build.gradle.kts")
+              source = source.replace(marker, signing + marker, 1)
+
+          release_marker = '        release {'
+          if release_marker not in source:
+              raise SystemExit("Could not find release build type in build.gradle.kts")
+          release_start = source.index(release_marker)
+          next_block = source.find("\n        }", release_start)
+          if next_block == -1:
+              raise SystemExit("Could not find end of release build type")
+          release_block = source[release_start:next_block]
+          if "signingConfig =" not in release_block:
+              source = source[:next_block] + '\n            signingConfig = signingConfigs.getByName("release")' + source[next_block:]
+          else:
+              import re
+              source = re.sub(
+                  r'signingConfig\s*=\s*signingConfigs(?:\.debug|\.getByName\("debug"\))',
+                  'signingConfig = signingConfigs.getByName("release")',
+                  source,
+                  count=1,
+              )
+
+          gradle.write_text(source)
+          PY
+
       - name: Generate app launcher icons
         run: dart run flutter_launcher_icons
 
-      - name: Build release APK
+      - name: Build signed release APK
         run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: block-blast-apk
+          name: block-blast-signed-apk
           path: build/app/outputs/flutter-apk/app-release.apk
