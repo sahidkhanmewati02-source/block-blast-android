@@ -1154,7 +1154,8 @@ $("homeContinue").addEventListener("click",e=>{
 });
 const homeSettingsEl=$("homeSettings");if(homeSettingsEl)homeSettingsEl.addEventListener("click",openPause);
 $("pauseSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
-$("homeMoreGames").addEventListener("click",openMoreGames);\n$("embeddedGameClose").addEventListener("click",closeEmbeddedGame);
+$("homeMoreGames").addEventListener("click",openMoreGames);
+$("embeddedGameClose").addEventListener("click",closeEmbeddedGame);
 $("closeMoreGames").addEventListener("click",closeMoreGames);
 $("moreGamesModal").addEventListener("click",e=>{if(e.target===$("moreGamesModal"))closeMoreGames()});
 $("homePrivacy").addEventListener("click",()=>{soundClick();openPrivacy()});
