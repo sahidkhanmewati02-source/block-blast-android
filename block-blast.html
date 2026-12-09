@@ -359,6 +359,7 @@ let revivesRemaining=AD_CONFIG.maxRevives,revivesUsed=0,adPending=false,reviveOp
 let tool=null,homeOpen=false,tutorial=false,shown=0,scoreRaf=0,newBestRun=false,startBest=0;
 let cell=40,gap=1,pad=1,tcell=20,slotWpx=100,trayHpx=120;
 function bestKey(){return "bb_best"}
+const PRIMARY_SAVE_KEY="block_blast_save_v1";
 const SAVE_KEYS={score:"currentScore",best:"bestScore",grid:"grid",pieces:"currentPieces",meta:"bb_game_meta",active:"bb_active_round",snapshot:"bb_saved_game_v2"};
 function saveState(){
   if(!grid||!pieces||tutorial)return;
@@ -366,10 +367,12 @@ function saveState(){
     if(over){
       localStorage.setItem(SAVE_KEYS.active,"0");
       localStorage.removeItem(SAVE_KEYS.snapshot);
+      localStorage.removeItem(PRIMARY_SAVE_KEY);
       return;
     }
     const snapshot={version:2,score:Number(score)||0,best:Number(best)||0,grid:grid,pieces:pieces.map(p=>({shape:p.shape,color:p.color,used:!!p.used})),meta:{streak,miss,revivesRemaining,revivesUsed},active:true,savedAt:Date.now()};
     // One atomic snapshot is the source of truth; legacy keys remain for compatibility.
+    localStorage.setItem(PRIMARY_SAVE_KEY,JSON.stringify({score:snapshot.score,bestScore:snapshot.best,grid:snapshot.grid,pieces:snapshot.pieces,active:true,savedAt:snapshot.savedAt,meta:snapshot.meta}));
     localStorage.setItem(SAVE_KEYS.snapshot,JSON.stringify(snapshot));
     localStorage.setItem(SAVE_KEYS.score,String(snapshot.score));
     localStorage.setItem(SAVE_KEYS.best,String(snapshot.best));
@@ -398,8 +401,10 @@ function clearBrokenSave(){
 }
 function restoreSavedGame(){
   try{
-    const snap=safeJsonParse(localStorage.getItem(SAVE_KEYS.snapshot),null);
-    const useSnapshot=!!(snap&&snap.version===2&&snap.active===true);
+    const primary=safeJsonParse(localStorage.getItem(PRIMARY_SAVE_KEY),null);
+    const legacy=safeJsonParse(localStorage.getItem(SAVE_KEYS.snapshot),null);
+    const snap=primary&&primary.active===true?{...primary,version:2,best:primary.bestScore}:legacy;
+    const useSnapshot=!!(snap&&snap.active!==false&&Array.isArray(snap.grid)&&Array.isArray(snap.pieces));
     if(!useSnapshot&&!hasSavedGame())return false;
     const g=useSnapshot?snap.grid:safeJsonParse(localStorage.getItem(SAVE_KEYS.grid),null);
     const raw=useSnapshot?snap.pieces:safeJsonParse(localStorage.getItem(SAVE_KEYS.pieces),null);
@@ -899,7 +904,7 @@ function crownIntro(root){
 function gameOver(){ // crown celebration screen (same look as the reference "Best Score" screen)
   soundGameOver();
   over=true;
-  try{localStorage.setItem(SAVE_KEYS.active,"0")}catch(e){}
+  try{localStorage.setItem(SAVE_KEYS.active,"0");localStorage.removeItem(PRIMARY_SAVE_KEY);localStorage.removeItem(SAVE_KEYS.snapshot)}catch(e){}
   saveBestOnly();
   const nb=score>0&&score>startBest; // beat the best that stood when this run began
   $("overTitle").textContent=nb?"Best Score":"Game Over";
@@ -1182,6 +1187,7 @@ window.saveBlockBlastProgress = persistOnExit;
 // Periodic checkpoint protects progress if Android kills the task without pagehide.
 setInterval(()=>{if(!over&&!tutorial)saveState()},1000);
 window.addEventListener("pagehide",persistOnExit);
+window.addEventListener("beforeunload",persistOnExit);
 window.addEventListener("blur",persistOnExit);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistOnExit()});
 document.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
