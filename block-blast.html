@@ -1029,7 +1029,8 @@ function closeEmbeddedGame(){
  if(frame)frame.src="about:blank";
  if(modal)modal.classList.remove("show");
 }
-\nconst MORE_GAMES_URL="https://block-blast-control-default-rtdb.asia-southeast1.firebasedatabase.app/moreGames.json";
+
+const MORE_GAMES_URL="https://block-blast-control-default-rtdb.asia-southeast1.firebasedatabase.app/moreGames.json";
 async function openMoreGames(){
   soundClick();
   const modal=$("moreGamesModal"),list=$("moreGamesList");
@@ -1136,23 +1137,33 @@ $("gear").addEventListener("click",openPause);
 $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start()});
 let launchingClassic=false;
+function startClassic(){
+  try{
+    // Restore the saved score, board and pieces when a valid unfinished round exists.
+    const restored=restoreSavedGame();
+    if(!restored)start();
+    $("home").classList.remove("show");
+    homeOpen=false;
+    busy=false;
+    return true;
+  }catch(err){
+    console.error("Classic launch failed:",err);
+    try{start();$("home").classList.remove("show");homeOpen=false;busy=false;return true;}
+    catch(fallbackError){console.error("Fresh Classic start failed:",fallbackError);return false;}
+  }
+}
 $("homeContinue").addEventListener("click",e=>{
-  // Guard against repeated taps/click dispatch while the screen is transitioning.
   if(launchingClassic)return;
   launchingClassic=true;
   e.preventDefault();
   soundClick();
-  try{
-    // Resume the unfinished round; only create a fresh round if no valid save exists.
-    if(!hasSavedGame()||!restoreSavedGame())start();
-    $("home").classList.remove("show");
-    homeOpen=false;
-    busy=false;
-  }finally{
-    // Keep the guard set until the next frame so a duplicate event cannot bounce screens.
-    requestAnimationFrame(()=>{launchingClassic=false});
-  }
+  startClassic();
+  requestAnimationFrame(()=>{launchingClassic=false});
 });
+$("homeContinue").addEventListener("touchend",e=>{
+  e.preventDefault();
+  if(!launchingClassic){launchingClassic=true;soundClick();startClassic();requestAnimationFrame(()=>{launchingClassic=false});}
+},{passive:false});
 const homeSettingsEl=$("homeSettings");if(homeSettingsEl)homeSettingsEl.addEventListener("click",openPause);
 $("pauseSound").addEventListener("click",()=>{soundClick();setSoundEnabled(!soundEnabled)});
 $("homeMoreGames").addEventListener("click",openMoreGames);
