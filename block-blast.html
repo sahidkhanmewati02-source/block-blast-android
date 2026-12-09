@@ -364,80 +364,71 @@ function bestKey(){return "bb_best"}
 const PRIMARY_SAVE_KEY="block_blast_save_v1";
 const SAVE_KEYS={score:"currentScore",best:"bestScore",grid:"grid",pieces:"currentPieces",meta:"bb_game_meta",active:"bb_active_round",snapshot:"bb_saved_game_v2"};
 let currentState={score:0,bestScore:0,grid:Array.from({length:N},()=>Array(N).fill(null)),pieces:[],isGameOver:false};
+function copyGrid(g){return g.map(row=>row.map(cell=>cell===null?null:Array.isArray(cell)?cell.slice():cell))}
+function copyPieces(list){return list.map(p=>({shape:p.shape.map(cell=>cell.slice()),color:p.color,used:!!p.used}))}
 function saveState(){
-  if(!grid||!pieces||tutorial)return false;
+  if(!Array.isArray(grid)||!Array.isArray(pieces)||tutorial)return false;
   try{
-    currentState={
-      score:Number(score)||0,
-      bestScore:Math.max(0,Number(best)||0),
-      grid:grid.map(row=>row.slice()),
-      pieces:pieces.map(p=>({shape:p.shape.map(cell=>cell.slice()),color:p.color,used:!!p.used})),
-      isGameOver:!!over
-    };
+    currentState={score:Math.max(0,Number(score)||0),bestScore:Math.max(0,Number(best)||0),
+      grid:copyGrid(grid),pieces:copyPieces(pieces),isGameOver:!!over};
     if(currentState.isGameOver){
       localStorage.removeItem(PRIMARY_SAVE_KEY);
-      console.log("[BlockBlast] saveState: game over; unfinished save cleared",currentState);
+      console.log("[BlockBlast] SAVE skipped: game over",currentState);
       return true;
     }
-    localStorage.setItem(PRIMARY_SAVE_KEY,JSON.stringify(currentState));
-    console.log("[BlockBlast] saveState: saved",currentState);
+    const json=JSON.stringify(currentState);
+    localStorage.setItem(PRIMARY_SAVE_KEY,json);
+    console.log("[BlockBlast] SAVE OK",PRIMARY_SAVE_KEY,currentState);
     return true;
-  }catch(e){
-    console.error("[BlockBlast] saveState failed",e);
-    return false;
-  }
+  }catch(e){console.error("[BlockBlast] SAVE ERROR",e);return false}
 }
-function hasSavedGame(){
-  try{
-    const saved=safeJsonParse(localStorage.getItem(PRIMARY_SAVE_KEY),null);
-    return !!(saved&&!saved.isGameOver&&Array.isArray(saved.grid)&&Array.isArray(saved.pieces));
-  }catch(e){return false}
-}
-function safeJsonParse(raw,fallback){
-  try{return raw==null||raw===""?fallback:JSON.parse(raw)}catch(e){return fallback}
+function safeJsonParse(raw,fallback){try{return raw==null||raw===""?fallback:JSON.parse(raw)}catch(e){return fallback}}
+function readLegacySave(){
+  // Migrate unfinished games created by earlier builds instead of silently starting at zero.
+  const v2=safeJsonParse(localStorage.getItem(SAVE_KEYS.snapshot),null);
+  if(v2&&v2.active!==false&&Array.isArray(v2.grid)&&Array.isArray(v2.pieces))
+    return {score:v2.score,bestScore:v2.bestScore??v2.best,grid:v2.grid,pieces:v2.pieces,isGameOver:false};
+  const g=safeJsonParse(localStorage.getItem(SAVE_KEYS.grid),null);
+  const p=safeJsonParse(localStorage.getItem(SAVE_KEYS.pieces),null);
+  const sc=localStorage.getItem(SAVE_KEYS.score);
+  if(Array.isArray(g)&&Array.isArray(p)&&sc!==null&&localStorage.getItem(SAVE_KEYS.active)!=="0")
+    return {score:Number(sc)||0,bestScore:Number(localStorage.getItem(SAVE_KEYS.best))||0,grid:g,pieces:p,isGameOver:false};
+  return null;
 }
 function clearBrokenSave(){
-  try{localStorage.removeItem(PRIMARY_SAVE_KEY)}catch(e){}
+  try{[PRIMARY_SAVE_KEY,SAVE_KEYS.snapshot,SAVE_KEYS.active,SAVE_KEYS.grid,SAVE_KEYS.pieces,SAVE_KEYS.score,SAVE_KEYS.meta].forEach(k=>localStorage.removeItem(k))}catch(e){}
   score=0;shown=0;streak=0;miss=0;
   currentState={score:0,bestScore:Number(best)||0,grid:Array.from({length:N},()=>Array(N).fill(null)),pieces:[],isGameOver:false};
 }
 function updateHUD(){
-  $("score").textContent=String(score);
-  $("best").textContent=String(best);
-  $("homeBest").textContent=String(best);
-  $("dia").classList.toggle("on",score>=200);
+  $("score").textContent=String(score);$("best").textContent=String(best);
+  $("homeBest").textContent=String(best);$("dia").classList.toggle("on",score>=200);
 }
 function loadState(){
   try{
-    const saved=safeJsonParse(localStorage.getItem(PRIMARY_SAVE_KEY),null);
-    console.log("[BlockBlast] loadState: found",saved);
-    if(!saved||saved.isGameOver===true){
-      console.log("[BlockBlast] loadState: no unfinished save; starting fresh");
-      return false;
-    }
+    let saved=safeJsonParse(localStorage.getItem(PRIMARY_SAVE_KEY),null);
+    if(!saved||saved.isGameOver===true)saved=readLegacySave();
+    console.log("[BlockBlast] LOAD candidate",saved);
+    if(!saved||saved.isGameOver===true){console.log("[BlockBlast] LOAD: no unfinished round");return false}
     const g=saved.grid,raw=saved.pieces;
     if(!Array.isArray(g)||g.length!==N||g.some(row=>!Array.isArray(row)||row.length!==N)||
-       !Array.isArray(raw)||raw.length!==3||raw.some(p=>!p||!Array.isArray(p.shape)||!p.shape.length)){
-      console.warn("[BlockBlast] loadState: invalid save; clearing it");
-      clearBrokenSave();
-      return false;
+       !Array.isArray(raw)||raw.length!==3||raw.some(p=>!p||!Array.isArray(p.shape)||!p.shape.length||
+       p.shape.some(cell=>!Array.isArray(cell)||cell.length<2||!Number.isFinite(Number(cell[0]))||!Number.isFinite(Number(cell[1]))))){
+      console.warn("[BlockBlast] LOAD: invalid saved data; clearing");
+      clearBrokenSave();return false;
     }
-    grid=g.map(row=>row.slice());
+    grid=copyGrid(g);
     score=Math.max(0,Number(saved.score)||0);
     best=Math.max(0,Number(saved.bestScore)||0,Number(localStorage.getItem(bestKey()))||0);
-    pieces=raw.map(p=>({shape:p.shape.map(cell=>cell.slice()),color:p.color,h:Math.max(...p.shape.map(x=>x[0]))+1,w:Math.max(...p.shape.map(x=>x[1]))+1,used:!!p.used}));
-    over=false;shown=score;busy=false;homeOpen=false;tutorial=false;
-    startBest=best;
-    currentState={score,bestScore:best,grid:grid.map(row=>row.slice()),pieces:pieces.map(p=>({shape:p.shape.map(cell=>cell.slice()),color:p.color,used:!!p.used})),isGameOver:false};
-    paintBoard();
-    renderTray();
-    updateHUD();
-    console.log("[BlockBlast] loadState: restored successfully",currentState);
+    pieces=raw.map(p=>({shape:p.shape.map(cell=>cell.slice()),color:p.color,h:Math.max(...p.shape.map(x=>Number(x[0])))+1,w:Math.max(...p.shape.map(x=>Number(x[1])))+1,used:!!p.used}));
+    over=false;shown=score;busy=false;homeOpen=false;tutorial=false;startBest=best;
+    currentState={score,bestScore:best,grid:copyGrid(grid),pieces:copyPieces(pieces),isGameOver:false};
+    paintBoard();renderTray();updateHUD();
+    // Immediately migrate legacy data to the single current save key.
+    saveState();
+    console.log("[BlockBlast] LOAD RESTORED",currentState);
     return true;
-  }catch(e){
-    console.error("[BlockBlast] loadState failed",e);
-    return false;
-  }
+  }catch(e){console.error("[BlockBlast] LOAD ERROR",e);return false}
 }
 function restoreSavedGame(){return loadState()}
 function saveBestOnly(){try{localStorage.setItem(SAVE_KEYS.best,String(best||0));localStorage.setItem(bestKey(),String(best||0))}catch(e){}}
@@ -916,6 +907,7 @@ function crownIntro(root){
 function gameOver(){ // crown celebration screen (same look as the reference "Best Score" screen)
   soundGameOver();
   over=true;
+  currentState.isGameOver=true;
   try{localStorage.removeItem(PRIMARY_SAVE_KEY)}catch(e){}
   saveBestOnly();
   const nb=score>0&&score>startBest; // beat the best that stood when this run began
@@ -1193,7 +1185,7 @@ $("closePrivacy").addEventListener("click",()=>{soundClick();closePrivacy()});
 ["gear","resume","restart","again","watchAd","giveUp","homeSettings"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",soundClick)});
 $("privacyModal").addEventListener("click",e=>{if(e.target===$("privacyModal"))closePrivacy()});
 setSoundEnabled(soundEnabled);
-function persistOnExit(){saveState()}
+function persistOnExit(){if(document.visibilityState==="hidden"||!document.visibilityState)saveState()}
 // Expose a stable save hook for the native Flutter lifecycle observer.
 window.saveBlockBlastProgress = persistOnExit;
 // Periodic checkpoint protects progress if Android kills the task without pagehide.
@@ -1201,7 +1193,7 @@ setInterval(()=>{if(!over&&!tutorial)saveState()},1000);
 window.addEventListener("pagehide",()=>saveState());
 window.addEventListener("beforeunload",persistOnExit);
 window.addEventListener("blur",persistOnExit);
-document.addEventListener("visibilitychange",()=>{saveState()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveState()});
 document.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();if(!drag){renderTray()}},120)});
