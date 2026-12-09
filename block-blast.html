@@ -373,12 +373,15 @@ function saveState(){
       grid:copyGrid(grid),pieces:copyPieces(pieces),isGameOver:!!over};
     if(currentState.isGameOver){
       localStorage.removeItem(PRIMARY_SAVE_KEY);
-      console.log("[BlockBlast] SAVE skipped: game over",currentState);
+      localStorage.removeItem("block_blast_save_backup_v1");
+      console.log("[BlockBlast] SAVE skipped: game over");
       return true;
     }
     const json=JSON.stringify(currentState);
+    // Write backup first so a partial/failed primary write cannot lose the latest round.
+    localStorage.setItem("block_blast_save_backup_v1",json);
     localStorage.setItem(PRIMARY_SAVE_KEY,json);
-    console.log("[BlockBlast] SAVE OK",PRIMARY_SAVE_KEY,currentState);
+    console.log("[BlockBlast] SAVE OK",PRIMARY_SAVE_KEY,{score:currentState.score});
     return true;
   }catch(e){console.error("[BlockBlast] SAVE ERROR",e);return false}
 }
@@ -407,6 +410,10 @@ function updateHUD(){
 function loadState(){
   try{
     let saved=safeJsonParse(localStorage.getItem(PRIMARY_SAVE_KEY),null);
+    if(!saved||saved.isGameOver===true){
+      const backup=safeJsonParse(localStorage.getItem("block_blast_save_backup_v1"),null);
+      if(backup&&backup.isGameOver!==true)saved=backup;
+    }
     if(!saved||saved.isGameOver===true)saved=readLegacySave();
     console.log("[BlockBlast] LOAD candidate",saved);
     if(!saved||saved.isGameOver===true){console.log("[BlockBlast] LOAD: no unfinished round");return false}
