@@ -202,7 +202,8 @@ body{
     <button class="btn gold" id="homeContinue">▶ Classic</button>
     <button class="btn" id="homeMoreGames" type="button">🎮 More Games</button>
   </div>
-  <div id="homeSocial" aria-label="Official social links"><a id="homeYoutube" href="#" target="_blank" rel="noopener">▶ YouTube</a><a id="homeTelegram" href="#" target="_blank" rel="noopener">✈ Telegram</a></div>\n  <div class="home-extra">
+  <div id="homeSocial" aria-label="Official social links"><a id="homeYoutube" href="#" target="_blank" rel="noopener">▶ YouTube</a><a id="homeTelegram" href="#" target="_blank" rel="noopener">✈ Telegram</a></div>
+  <div class="home-extra">
     <button class="btn ghost" id="homePrivacy" type="button">Privacy Policy</button>
   </div>
 </div>
@@ -216,7 +217,8 @@ body{
     <button class="btn gold" id="closeMoreGames" type="button">Close</button>
   </div>
 </div>
-<div id="embeddedGameModal" role="dialog" aria-modal="true"><div id="embeddedGameBar"><span id="embeddedGameTitle">Game</span><button id="embeddedGameClose" type="button">✕ Back</button></div><iframe id="embeddedGameFrame" title="More game" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write"></iframe></div>\n<div id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+<div id="embeddedGameModal" role="dialog" aria-modal="true"><div id="embeddedGameBar"><span id="embeddedGameTitle">Game</span><button id="embeddedGameClose" type="button">✕ Back</button></div><iframe id="embeddedGameFrame" title="More game" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write"></iframe></div>
+<div id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
   <div class="privacy-card">
     <h2 id="privacyTitle">Privacy Policy</h2>
     <p><b>Block Blast</b> game aapke device par locally run hota hai. Is policy mein bataya gaya hai ki game ka data kaise handle hota hai.</p>
@@ -396,7 +398,7 @@ function safeJsonParse(raw,fallback){
   try{return raw==null||raw===""?fallback:JSON.parse(raw)}catch(e){return fallback}
 }
 function clearBrokenSave(){
-  try{[SAVE_KEYS.score,SAVE_KEYS.grid,SAVE_KEYS.pieces,SAVE_KEYS.meta,SAVE_KEYS.active,SAVE_KEYS.snapshot].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  try{localStorage.removeItem(PRIMARY_SAVE_KEY);[SAVE_KEYS.score,SAVE_KEYS.grid,SAVE_KEYS.pieces,SAVE_KEYS.meta,SAVE_KEYS.active,SAVE_KEYS.snapshot].forEach(k=>localStorage.removeItem(k))}catch(e){}
   score=0;shown=0;streak=0;miss=0;
 }
 function restoreSavedGame(){
