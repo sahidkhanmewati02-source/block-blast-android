@@ -989,6 +989,7 @@ function finishTutorial(){
   later(()=>{if(g===gid)start()},1500);
 }
 function boot(){
+  loadHomeSocialLinks();
   loadBest();
   const restored=restoreSavedGame();
   if(!restored)start();
