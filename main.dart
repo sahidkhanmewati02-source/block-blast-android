@@ -150,6 +150,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             setState(() {
               _webViewReady = true;
               _loading = false;
+              loadError = null;
             });
             // Exact normal hide event: WebView NavigationDelegate.onPageFinished.
             _hideHtmlSplash();
