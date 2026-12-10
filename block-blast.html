@@ -571,7 +571,7 @@ function skRenderConfig(){
  bbById("skTitle").textContent="More Settings";skRenderVersion();
  const asArray=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]),sorted=v=>asArray(v).filter(x=>x&&x.active!==false).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
  const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){console.error("More Settings action failed:",err)}});row.append(left,btn);host.appendChild(row)};
- skRenderPromotedAppsSettings();addConfigLinks(links,[...sorted(c.custom_links),...sorted(c.social_links)]);
+ skRenderPromotedAppsSettings();if(skIsVisible("showSocialLinks"))addConfigLinks(links,[...sorted(c.custom_links),...sorted(c.social_links)]);
  if(skIsVisible("showContact"))addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
  if(skIsVisible("showShare"))addAction(info,"Share with Friends",()=>skShareWithFriends());
  info.appendChild(skNode("h3","","OFFICIAL"));
