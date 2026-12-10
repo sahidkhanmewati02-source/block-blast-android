@@ -188,6 +188,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 #moreSettingsModal .sk-badge{font-size:10px;font-weight:900;color:#222;background:#ffd34d;padding:3px 6px;border-radius:5px;margin-left:5px}
 #moreSettingsModal .sk-item a{color:#9fe4ff;font-weight:800;text-decoration:none;white-space:nowrap}
 #moreSettingsModal .sk-close{margin-top:16px}#legalModal{display:none}#legalModal[style*="display: block"]{display:block!important}#legalModal #skPolicyText{display:block;max-height:calc(86vh - 112px);overflow-y:auto;overscroll-behavior:contain;white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere;padding:4px 2px}
+#legalModal[style*="display: block"]{display:flex!important;flex-direction:column;max-height:calc(86vh - 36px)}#legalModal #skPolicyText{flex:1;min-height:0;max-height:none}#skPolicyBack{position:sticky;bottom:0;flex:none;z-index:2}
 
 /* ===== Firestore Promoted Apps / More Games ===== */
 #homeMoreGames{display:none;position:relative}
@@ -509,6 +510,20 @@ function skPolicyFallback(kind){
  ].join("\n");
 }
 function skNormalizeText(value){return String(value||"").replace(/\\n/g,"\n").replace(/\r\n?/g,"\n")}
+function skRenderPolicyText(host,value){
+ const text=skNormalizeText(value),lines=text.split("\n");host.replaceChildren();
+ let paragraph=[];
+ const flush=()=>{if(!paragraph.length)return;const p=document.createElement("p");p.textContent=paragraph.join(" ");host.appendChild(p);paragraph=[]};
+ lines.forEach(line=>{
+  const t=line.trim();
+  if(!t){flush();return}
+  const heading=t.match(/^#{1,3}\s+(.+)$/);
+  if(heading){flush();const h=document.createElement("h3");h.textContent=heading[1];host.appendChild(h);return}
+  if(/^[-*]\s+/.test(t)){flush();const li=document.createElement("p");li.textContent="• "+t.replace(/^[-*]\s+/,"");host.appendChild(li);return}
+  paragraph.push(t);
+ });
+ flush();
+}
 function skIsVisible(key){const v=SK_CONFIG&&SK_CONFIG.visibility;return !v||v[key]!==false}
 let BB_APP_INFO=null;
 function skRenderVersion(){const about=bbById("skAbout");if(!about)return;if(BB_APP_INFO&&BB_APP_INFO.version)about.textContent="Version: "+BB_APP_INFO.version+" (build "+(BB_APP_INFO.build||"0")+")";else about.textContent=window.AppBridge?"":"Version: web"}
@@ -538,7 +553,7 @@ function skOpenPolicy(kind){
  if(url&&/^https?:\/\//i.test(candidate)){skOpenExternal(url);return}
  const fallback=kind==="privacy"||kind==="terms"?skPolicyFallback(kind):kind==="rules"?["SUPER BLOCK BLAST — GAME RULES","Presented by SK STUDIO","","1. Place the available blocks on the board.","2. Complete a full row or column to clear it and earn points.","3. Plan placements carefully; the game ends when no available piece fits.","4. Your current score, board and available pieces may be saved locally for Continue.","5. Play fairly. Do not modify the game or use unauthorised tools."].join("\n"):kind==="about"?"SUPER BLOCK BLAST is a block puzzle game presented by SK STUDIO. Play, clear rows and columns, beat your BEST SCORE and continue your saved match.":"This game may use open-source software components. Their respective licenses and notices apply.";
  bbById("skPolicyTitle").textContent=doc.title;const rawText=(typeof doc.text==="string"&&doc.text.trim())?doc.text:(candidate&&!url?candidate:fallback);
- bbById("skPolicyText").textContent=skNormalizeText(rawText);bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
+ skRenderPolicyText(bbById("skPolicyText"),rawText);bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
 }
 function skShareWithFriends(){
  const share=SK_CONFIG.share||{},message=String(share.message||"Play SUPER BLOCK BLAST by SK STUDIO!").trim(),url=String(share.url||location.href).trim(),text=[message,url].filter(Boolean).join("\n");
