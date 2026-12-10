@@ -120,7 +120,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  Future<bool> _handleBack() async => false;
+  Future<bool> _handleBack() async {
+    if (!_webViewReady) return false;
+    try {
+      final result = await controller.runJavaScriptReturningResult(
+        'window.bbHandleAndroidBack ? window.bbHandleAndroidBack() : false',
+      );
+      return result == true || result.toString().toLowerCase() == 'true';
+    } catch (error) {
+      debugPrint('Android back handling failed: $error');
+      return false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) => PopScope(
