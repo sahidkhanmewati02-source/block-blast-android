@@ -394,10 +394,19 @@ window.bbHandleAndroidBack=function(){
  const homeSettings=$("homeSettings");if(homeSettings&&homeSettings.classList.contains("show")){closeSettings();return true;}
  return false;
 };
+// All optional remote configuration/content must be bounded and non-blocking.
+async function bbFetchWithTimeout(url,options={}){
+ const controller=typeof AbortController!=="undefined"?new AbortController():null;
+ let timer;
+ try{
+  const request=fetch(url,{...options,...(controller?{signal:controller.signal}:{})});
+  return await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(new Error("Remote request timed out after 5 seconds"))},5000)})]);
+ }finally{clearTimeout(timer)}
+}
 function bbLoadPromotedApps(){
  try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"[]");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(e){}
  const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/apps?pageSize=100&key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
- fetch(url,{method:"GET",cache:"no-store"}).then(response=>{if(!response.ok)throw new Error("Firestore apps read failed: "+response.status);return response.json();}).then(data=>{
+ bbFetchWithTimeout(url,{method:"GET",cache:"no-store"}).then(response=>{if(!response.ok)throw new Error("Firestore apps read failed: "+response.status);return response.json();}).then(data=>{
   const apps=Array.isArray(data.documents)?data.documents.map(bbAppFromFirestore):[];
   BB_PROMOTED_APPS=apps;
   try{localStorage.setItem(BB_APPS_CACHE_KEY,JSON.stringify(apps));}catch(e){}
@@ -611,7 +620,7 @@ async function loadSKStudioConfig(){
  try{const cached=JSON.parse(localStorage.getItem(SK_CACHE_KEY)||"null");if(cached)skApplyConfig(cached)}catch(e){}
  try{
   const url=SK_FIREBASE_URL.replace(/\/$/,"")+"/"+SK_CONFIG_PATH+".json";
-  const response=await fetch(url+"?ts="+Date.now(),{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("Firebase HTTP "+response.status);
+  const response=await bbFetchWithTimeout(url+"?ts="+Date.now(),{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("Firebase HTTP "+response.status);
   const data=await response.json();if(data&&typeof data==="object"){try{localStorage.setItem(SK_CACHE_KEY,JSON.stringify(data))}catch(e){}skApplyConfig(data)}
  }catch(e){console.warn("SK Studio config offline; using cached/default settings.",e)}
 }
@@ -1357,14 +1366,18 @@ function leaveHome(){document.body.classList.remove("home")}
 function beginNewGame(){leaveHome();homeSaved=null;start(true)}
 function continueSavedGame(){const saved=homeSaved;if(!saved)return;leaveHome();start(false);if(!applySaved(saved))start(true);homeSaved=null}
 function boot(){
- const saved=readSaved();homeSaved=saved;loadBest();startBest=best;grid=Array.from({length:N},()=>Array(N).fill(null));score=0;shown=0;streak=0;miss=0;over=false;busy=false;revivesRemaining=AD_CONFIG.maxRevives;revivesUsed=0;adPending=false;reviveOpen=false;$("score").textContent="0";$("best").textContent=best;paintBoard();newTray();try{au()}catch(e){}
- const go=()=>{const sp=$("splash");sp.classList.add("fade");setTimeout(()=>sp.remove(),500);showHome(saved)};
-  setTimeout(()=>{
-    if(!AU.on||(AU.ctx&&AU.ctx.state==="running"))return go();
-    $("tap").classList.add("show");  // browsers keep audio locked until the first touch, so the first tap starts the game WITH sound
-    const once=()=>{window.removeEventListener("pointerdown",once);au();go()};
-    window.addEventListener("pointerdown",once);
-  },2200);
+ const saved=readSaved();homeSaved=saved;loadBest();startBest=best;grid=Array.from({length:N},()=>Array(N).fill(null));score=0;shown=0;streak=0;miss=0;over=false;busy=false;revivesRemaining=AD_CONFIG.maxRevives;revivesUsed=0;adPending=false;reviveOpen=false;
+ const scoreEl=$("score"),bestEl=$("best");if(scoreEl)scoreEl.textContent="0";if(bestEl)bestEl.textContent=best;
+ paintBoard();newTray();
+ // WebView onPageFinished calls this; the 3-second Dart timer is an independent fallback.
+ let splashHidden=false;
+ window.bbHideSplash=function(){
+  if(splashHidden)return;splashHidden=true;
+  const sp=$("splash");if(sp){sp.classList.add("fade");setTimeout(()=>{if(sp.parentNode)sp.remove()},500);}
+  showHome(saved);
+ };
+ // Keep the HTML usable when run outside the Flutter wrapper too.
+ setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},3000);
 }
 window.addEventListener("pagehide",()=>save());
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
@@ -1391,7 +1404,7 @@ function au(){
 function loadSounds(){ // fetch + decode the optional audio files once
   [["place","placeUrl"],["clear","clearUrl"],["music","musicUrl"]].forEach(([k,u])=>{
     const url=SOUND_CONFIG[u];if(!url||AU.buf[k]!==undefined)return;AU.buf[k]=null;
-    fetch(url).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>AU.ctx.decodeAudioData(b,ok,no))).then(d=>{AU.buf[k]=d;if(k==="music")startMusic()}).catch(()=>{AU.buf[k]=null;if(k==="music")SOUND_CONFIG.musicUrl=""});
+    bbFetchWithTimeout(url).then(r=>{if(!r.ok)throw new Error("Audio HTTP "+r.status);return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>AU.ctx.decodeAudioData(b,ok,no))).then(d=>{AU.buf[k]=d;if(k==="music")startMusic()}).catch(()=>{AU.buf[k]=null;if(k==="music")SOUND_CONFIG.musicUrl=""});
   });
 }
 function playBuf(k,bus,loop){
