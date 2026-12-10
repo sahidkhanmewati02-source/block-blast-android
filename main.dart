@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,6 +62,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<void> _handleBridgeMessage(String raw) async {
     try {
       final decoded = jsonDecode(raw);
+      if (decoded is Map && decoded['type'] == 'share') {
+        final text = decoded['text']?.toString() ?? '';
+        if (text.isNotEmpty) await Share.share(text, subject: decoded['subject']?.toString());
+        return;
+      }
+    } catch (error) {
+      debugPrint('AppBridge share failed: $error');
+    }
+    try {
+      final decoded = jsonDecode(raw);
       if (decoded is! Map || decoded['type'] != 'openUrl') return;
       final uri = Uri.tryParse(decoded['url']?.toString() ?? '');
       if (uri == null || uri.scheme != 'https') return;
@@ -78,6 +90,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (error) {
       debugPrint('AppBridge openUrl failed: $error');
+    }
+  }
+
+  Future<void> _sendAppInfo() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final payload = jsonEncode({'version': info.version, 'build': info.buildNumber});
+      await controller.runJavaScript('if (window.bbSetAppInfo) { window.bbSetAppInfo($payload); }');
+    } catch (error) {
+      debugPrint('Package info bridge unavailable: $error');
     }
   }
 
@@ -151,8 +173,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               _loading = false;
               loadError = null;
             });
-            // Exact normal hide event: WebView NavigationDelegate.onPageFinished.
-            _hideHtmlSplash();
+            // Send installed package version; HTML controls its own local intro timer.
+            _sendAppInfo();
           },
           onWebResourceError: _handleMainFrameError,
         ),
@@ -162,8 +184,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       _splashFallback = Timer(const Duration(seconds: 3), () {
         if (!mounted) return;
         if (_webViewReady) {
-          // onPageFinished normally wins this race; this is an idempotent backup.
-          _hideHtmlSplash();
+          // HTML has its own local hard timeout; this native fallback only sends metadata.
+          _sendAppInfo();
         } else {
           // Hide the stuck WebView splash behind a native retry screen if the
           // local asset has not finished loading by the hard 3-second deadline.
