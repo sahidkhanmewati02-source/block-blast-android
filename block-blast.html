@@ -159,6 +159,20 @@ body{
 #tap.show{opacity:1;animation:blink 1.2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
 
+/* Always-open Home Screen */
+body.home #app{display:none}body.home #fx{display:none}
+#homeScreen{position:fixed;inset:0;z-index:180;display:none;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;padding:max(env(safe-area-inset-top),18px) 16px max(env(safe-area-inset-bottom),12px);background:radial-gradient(circle at 50% 22%,#6b86c9 0%,#4b5f99 42%,#303d68 100%)}
+body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:flex;align-items:center;justify-content:space-between}
+.home-best{display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:14px;background:#17264d66;border:1px solid #ffffff35;font-size:18px;font-weight:900;color:#ffe08a}.home-best [data-crown]{width:34px;height:28px;display:block}.home-best [data-crown] svg{width:100%;height:100%}
+#homeGear{width:46px;height:46px;border:0;border-radius:50%;background:#17264d88;display:grid;place-items:center}#homeGear svg{width:31px;height:31px}
+.home-main{display:flex;flex:1;min-height:0;width:100%;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:10px 0}
+.home-crown{width:112px;height:88px;margin-bottom:8px}.home-crown svg{width:100%;height:100%;filter:drop-shadow(0 5px 6px #0005)}
+.home-title{font-size:clamp(42px,12vw,62px);font-weight:1000;line-height:.95;letter-spacing:1px;text-shadow:0 5px 0 #24365d}.home-title span{color:#ffd34d}.home-brand{margin-top:12px;font-size:16px;font-weight:900;letter-spacing:3px;color:#ffe08a}.home-record{margin-top:12px;color:#fff;font-size:15px;font-weight:800}
+.home-actions{width:min(78vw,300px);display:grid;gap:10px;margin-top:22px}.home-action{height:54px;border:0;border-radius:12px;font-family:inherit;font-size:20px;font-weight:900;color:#fff;background:linear-gradient(180deg,#7bd93f,#55bb2c);box-shadow:0 5px 0 #327a1b,0 8px 14px #0004}.home-action.secondary{background:linear-gradient(180deg,#ffc94a,#f09a22);box-shadow:0 5px 0 #a65e13,0 8px 14px #0004}.home-action:active{transform:translateY(3px)}
+.home-promo-wrap{width:100%;max-width:560px;flex:none}.home-promo-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;color:#fff;font-size:13px;font-weight:900;letter-spacing:1.2px}
+#homePromoList{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scrollbar-width:none;touch-action:pan-x}#homePromoList::-webkit-scrollbar{display:none}
+.home-promo{flex:0 0 142px;min-width:0;min-height:86px;padding:10px;border-radius:13px;text-decoration:none;color:#fff;background:linear-gradient(145deg,#293e70,#18294f);border:1px solid #ffffff42;box-shadow:0 4px 10px #0003;display:flex;flex-direction:column;justify-content:center;text-align:left}.home-promo b{font-size:13px;line-height:1.2}.home-promo small{font-size:10px;line-height:1.25;margin-top:5px;color:#dce6ff}.home-promo em{align-self:flex-start;margin-bottom:5px;padding:2px 5px;border-radius:5px;background:#ffd34d;color:#30233a;font-size:9px;font-style:normal;font-weight:1000}
+#homeSettings{position:fixed;inset:0;z-index:210;display:none;align-items:center;justify-content:center;padding:18px;background:#161b2ddd}#homeSettings.show{display:flex}#homeSettings .card{max-height:85vh;overflow:auto}#homeSettings .btn{font-size:17px}
 /* SK Studio dynamic hub */
 #skStudio{position:fixed;inset:0;z-index:220;display:none;align-items:center;justify-content:center;background:rgba(20,20,28,.92);padding:18px}
 #skStudio.show{display:flex}
@@ -185,6 +199,13 @@ body{
   <div id="tray"></div>
   <div id="banner"></div>
 </div>
+<div id="homeScreen" aria-label="Game Home Screen">
+ <div class="home-top"><div class="home-best"><span data-crown></span><span>BEST <b id="homeBest">0</b></span></div><button id="homeGear" aria-label="Settings"><span data-gear></span></button></div>
+ <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">BLOCK<br><span>BLAST</span></div><div class="home-brand">SK STUDIO PRESENTS</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
+ <div class="home-actions"><button class="home-action" id="homePlay">▶ &nbsp; PLAY</button><button class="home-action secondary" id="homeContinue" style="display:none">↻ &nbsp; CONTINUE</button></div></div>
+ <div class="home-promo-wrap"><div class="home-promo-heading"><span>MORE GAMES & APPS</span><span>SWIPE ›</span></div><div id="homePromoList"></div></div>
+</div>
+<div id="homeSettings"><div class="card"><h2>Settings</h2><p>Game preferences and SK Studio information</p><div class="btns"><button class="btn" id="homeSound">Sound: On</button><button class="btn gold" id="homeMoreSettings">More Settings</button><button class="btn ghost" id="homeSettingsClose">Close</button></div></div></div>
 <div id="ghost"></div>
 <canvas id="fx"></canvas>
 <div id="toast"></div>
@@ -254,22 +275,30 @@ function skNode(tag,cls,txt){const n=document.createElement(tag);if(cls)n.classN
 function skAddLink(list,item){
  if(!item||item.active===false)return;
  const row=skNode("div","sk-item"),left=skNode("div","");
- const title=skNode("b","",item.title||item.name||item.label||"Open");
+ const rawTitle=item.title||item.name||item.label||"Open",platform=String(item.platform||rawTitle).toLowerCase();
+ const socialIcon=/youtube/.test(platform)?"▶":/telegram/.test(platform)?"✈":/instagram/.test(platform)?"◎":/facebook/.test(platform)?"f":/twitter|(^|\\W)x($|\\W)/.test(platform)?"𝕏":/whatsapp/.test(platform)?"◉":"↗";left.appendChild(skNode("span","sk-social-icon",socialIcon));
+ const title=skNode("b","",rawTitle);
  if(item.badge||item.featured||item.promoted)title.appendChild(skNode("span","sk-badge",item.badge||(item.promoted?"PROMOTED":item.featured?"FEATURED":"NEW")));
  left.appendChild(title);if(item.description)left.appendChild(skNode("small","",item.description));
  const a=skNode("a","",item.button_text||"Open"),url=skSafeUrl(item.url||item.link||item.web_url);
  if(url){a.href=url;a.target="_blank";a.rel="noopener noreferrer"}else{a.href="#";a.addEventListener("click",e=>e.preventDefault())}
  row.append(left,a);list.appendChild(row);
 }
+function skRenderHomePromos(){
+ const host=$("homePromoList");if(!host)return;host.replaceChildren();const raw=SK_CONFIG.promo_apps,configured=Array.isArray(raw)?raw:Object.values(raw||{});const items=configured.filter(x=>x&&x.active!==false).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999));
+ const fallback=[{title:"SK ESPORTS",description:"Tournaments, updates & more",url:"https://sahidkhanmewati02-source.github.io/sk-esports-web/",badge:"VISIT"},{title:"MORE GAMES",description:"Explore SK Studio games",url:"https://github.com/sahidkhanmewati02-source/block-blast-android",badge:"GAMES"}];
+ (items.length?items:fallback).forEach(item=>{const a=skNode("a","home-promo"),url=skSafeUrl(item.url||item.link||item.web_url);a.href=url||"#";if(url){a.target="_blank";a.rel="noopener noreferrer"}else a.addEventListener("click",e=>e.preventDefault());const badge=item.badge||(item.promoted?"PROMOTED":item.featured?"FEATURED":"");if(badge)a.appendChild(skNode("em","",badge));a.appendChild(skNode("b","",item.title||item.name||"Open"));if(item.description)a.appendChild(skNode("small","",item.description));host.appendChild(a)});
+}
 function skRenderConfig(){
  const c=SK_CONFIG||{};$("skTitle").textContent=c.studio_name||"SK Studio";$("skAbout").textContent=c.about||c.description||"Welcome to SK Studio.";
  const promos=$("skPromoList"),links=$("skLinksList"),info=$("skInfoList");promos.replaceChildren();links.replaceChildren();info.replaceChildren();
  const sorted=a=>(Array.isArray(a)?a:Object.values(a||{})).filter(Boolean).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
- sorted(c.promo_apps).forEach(x=>skAddLink(promos,x));sorted(c.custom_links).forEach(x=>skAddLink(links,x));
+ sorted(c.promo_apps).forEach(x=>skAddLink(promos,x));sorted([...(Array.isArray(c.custom_links)?c.custom_links:Object.values(c.custom_links||{})),...(Array.isArray(c.social_links)?c.social_links:Object.values(c.social_links||{}))]).forEach(x=>skAddLink(links,x));skRenderHomePromos();
  [["Privacy Policy",c.privacy_policy_url||c.privacy_policy],["Terms & Conditions",c.terms_url||c.terms],["Contact",c.contact_url||c.contact],["About",c.about_url]].forEach(([t,v])=>{if(v){const row=skNode("div","sk-item"),b=skNode("b","",t),a=skNode("a","","Open");a.href=skSafeUrl(v)||"#";a.target="_blank";a.rel="noopener noreferrer";row.append(b,a);info.appendChild(row)}});
  if(!promos.children.length)promos.appendChild(skNode("p","","No promoted games available."));
  if(!links.children.length)links.appendChild(skNode("p","","No custom links available."));
- if(!info.children.length)info.appendChild(skNode("p","","Information links will appear here."));
+ const shareRow=skNode("div","sk-item"),shareText=skNode("b","","Share this game"),shareBtn=skNode("button","btn ghost","Share");shareBtn.type="button";shareBtn.addEventListener("click",async()=>{const data={title:"Block Blast - SK Studio",text:"Play Block Blast by SK Studio!",url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);shareBtn.textContent="Link Copied"}}catch(e){}});shareRow.append(shareText,shareBtn);info.appendChild(shareRow);
+  if(!info.children.length)info.appendChild(skNode("p","","Information links will appear here."));
 }
 function skShow(){skRenderConfig();$("skStudio").classList.add("show")}
 function skHide(){$("skStudio").classList.remove("show")}
@@ -342,7 +371,7 @@ const fx=$("fx"),ctx=fx.getContext("2d");
 const dpr=Math.min(window.devicePixelRatio||1,2); // cap canvas resolution
 let grid,score,best=0,streak=0,miss=0,pieces,cells=[],glowEl,busy=false,over=false;
 let revivesRemaining=AD_CONFIG.maxRevives,revivesUsed=0,adPending=false,reviveOpen=false,adToken=0,adCancel=null;
-let tool=null,homeOpen=false,tutorial=false,shown=0,scoreRaf=0,newBestRun=false,startBest=0;
+let tool=null,homeOpen=false,tutorial=false,shown=0,scoreRaf=0,newBestRun=false,startBest=0,homeSaved=null;
 let cell=40,gap=1,pad=1,tcell=20,slotWpx=100,trayHpx=120;
 function bestKey(){return "bb_best"}
 function loadBest(){best=0;try{best=parseInt(localStorage.getItem(bestKey())||"0",10)||0}catch(e){}}
@@ -921,14 +950,13 @@ function intro(){
   },150+rowsN*85+420);
   later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;startMusic();save()},150+rowsN*85+1500);
 }
+function showHome(saved){homeSaved=saved||null;loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();skRenderHomePromos()}
+function leaveHome(){document.body.classList.remove("home")}
+function beginNewGame(){leaveHome();homeSaved=null;start(true)}
+function continueSavedGame(){const saved=homeSaved;if(!saved)return;leaveHome();start(false);if(!applySaved(saved))start(true);homeSaved=null}
 function boot(){
-  const saved=readSaved();           // read before start() clears it
-  start(false);busy=true;
-  try{au()}catch(e){}
-  const go=()=>{
-    const sp=$("splash");sp.classList.add("fade");setTimeout(()=>sp.remove(),500);
-    if(!(saved&&applySaved(saved)))start(true);   // re-opened mid-game -> continue where you left, else "Fresh Start!"
-  };
+ const saved=readSaved();homeSaved=saved;loadBest();startBest=best;grid=Array.from({length:N},()=>Array(N).fill(null));score=0;shown=0;streak=0;miss=0;over=false;busy=false;revivesRemaining=AD_CONFIG.maxRevives;revivesUsed=0;adPending=false;reviveOpen=false;$("score").textContent="0";$("best").textContent=best;paintBoard();newTray();try{au()}catch(e){}
+ const go=()=>{const sp=$("splash");sp.classList.add("fade");setTimeout(()=>sp.remove(),500);showHome(saved)};
   setTimeout(()=>{
     if(!AU.on||(AU.ctx&&AU.ctx.state==="running"))return go();
     $("tap").classList.add("show");  // browsers keep audio locked until the first touch, so the first tap starts the game WITH sound
@@ -1187,6 +1215,9 @@ $("again").addEventListener("click",playAgain);
 $("watchAd").addEventListener("click",onWatchAd);
 $("giveUp").addEventListener("click",giveUp);
 $("gear").addEventListener("click",openPause);
+$("homePlay").addEventListener("click",beginNewGame);$("homeContinue").addEventListener("click",continueSavedGame);
+$("homeGear").addEventListener("click",()=>{$("homeSound").textContent="Sound: "+(AU.on?"On":"Off");$("homeSettings").classList.add("show")});$("homeSettingsClose").addEventListener("click",()=>$("homeSettings").classList.remove("show"));
+$("homeMoreSettings").addEventListener("click",()=>{$("homeSettings").classList.remove("show");skShow()});$("homeSound").addEventListener("click",()=>{toggleSound();$("homeSound").textContent="Sound: "+(AU.on?"On":"Off")});
 $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start(true)});
 $("snd").addEventListener("click",toggleSound);
