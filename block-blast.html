@@ -381,7 +381,7 @@ function bbVisibleApps(){return BB_PROMOTED_APPS.filter(app=>app&&app.visible!==
 function bbRenderPromotedApps(){
  const apps=bbVisibleApps(),wrap=bbById("homePromoWrap"),button=bbById("homeMoreGames"),count=bbById("homeMoreGamesCount"),row=bbById("homePromoList");
  if(!wrap||!button||!row)return;
- const show=apps.length>0&&skIsVisible("showPromotedApps");
+ const show=apps.length>0&&skIsVisible("showPromotedApps")&&skIsVisible("showHomePromotedApps");
  wrap.classList.toggle("show",show);button.classList.toggle("show",show);count.textContent=String(apps.length);row.replaceChildren();
  apps.forEach(app=>{const item=skNode("button","home-promo-item");item.type="button";item.setAttribute("aria-label","Open "+app.name+" in Google Play");bbAppendAppIcon(item,app,false);item.appendChild(skNode("span","home-promo-name",app.name));item.addEventListener("click",()=>bbOpenPlayStore(app));row.appendChild(item);});
  skRenderPromotedAppsSettings();
@@ -566,7 +566,7 @@ function skShareWithFriends(){
 }
 function skRenderPromotedAppsSettings(){
  const section=bbById("skPromoSection"),host=bbById("skPromoList");if(!section||!host)return;
- const apps=bbVisibleApps(),show=apps.length>0&&skIsVisible("showPromotedApps");section.style.display=show?"":"none";host.replaceChildren();if(!show)return;
+ const apps=bbVisibleApps(),show=apps.length>0&&skIsVisible("showPromotedApps")&&skIsVisible("showMoreSettingsPromotedApps");section.style.display=show?"":"none";host.replaceChildren();if(!show)return;
  apps.forEach(app=>{const row=skNode("div","sk-item"),left=skNode("div",""),title=skNode("b","",app.name),btn=skNode("button","btn ghost","Open");bbAppendAppIcon(left,app,false);left.appendChild(title);btn.type="button";btn.addEventListener("click",()=>bbOpenPlayStore(app));row.append(left,btn);host.appendChild(row)});
 }
 function skRenderConfig(){
@@ -670,13 +670,14 @@ function bbApplyAdminContent(docs){
  const mergeStrings=(key,doc)=>{if(!doc||typeof doc!=="object")return;const prior=next[key]&&typeof next[key]==="object"?next[key]:{},valid={};Object.entries(doc).forEach(([name,value])=>{if(typeof value==="string"&&value.trim())valid[name]=value.trim()});if(Object.keys(valid).length)next[key]={...prior,...valid}};
  mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));mergeStrings("social",get("social"));
  const visibility=get("visibility");if(visibility&&typeof visibility==="object"){const valid={};Object.entries(visibility).forEach(([key,value])=>{if(typeof value==="boolean")valid[key]=value});if(Object.keys(valid).length)next.visibility={...(next.visibility||{}),...valid}}
+ const ads=get("ads");if(ads&&typeof ads==="object"){const valid={};["network","banner_enabled","banner_html","revive_enabled","revive_url","interstitial_enabled","interstitial_url","max_revives","revive_fallback_ms"].forEach(key=>{if(ads[key]!==undefined)valid[key]=ads[key]});if(Object.keys(valid).length)next.ads_config={...(next.ads_config||{}),...valid}}
  SK_CONFIG=next;skRenderConfig();
 }
 async function loadAdminContent(){
  let cached={};
  try{const value=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(value&&typeof value==="object"&&!Array.isArray(value))cached=value}catch(error){console.warn("[Firestore content] cache parse failed:",error)}
  let docs={...cached};bbApplyAdminContent(docs);
- const ids=["privacy","terms","about","licenses","contact","share","social","visibility"];
+ const ids=["privacy","terms","about","licenses","contact","share","social","visibility","ads"];
  let succeeded=0;
  await Promise.all(ids.map(async id=>{
   const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/content/"+id+"?key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
