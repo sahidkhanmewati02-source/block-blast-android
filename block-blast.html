@@ -201,9 +201,9 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 </div>
 <div id="homeScreen" aria-label="Game Home Screen">
  <div class="home-top"><div class="home-best"><span data-crown></span><span>BEST <b id="homeBest">0</b></span></div><button id="homeGear" aria-label="Settings"><span data-gear></span></button></div>
- <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">SUPER<br><span>BLOCK BLAST</span></div><div class="home-brand">SK STUDIO PRESENTS</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
+ <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">SUPER<br><span>BLOCK BLAST</span></div><div class="home-brand">PRESENTS BY SK STUDIO</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
  <div class="home-actions"><button class="home-action" id="homePlay">▶ &nbsp; PLAY</button><button class="home-action secondary" id="homeContinue" style="display:none">↻ &nbsp; CONTINUE</button></div></div>
- <div class="home-promo-wrap"><div class="home-promo-heading"><span>MORE GAMES & APPS</span><span>SWIPE ›</span></div><div id="homePromoList"></div></div>
+ </div>
 </div>
 <div id="homeSettings"><div class="card"><h2>Settings</h2><p>Game preferences and SK Studio information</p><div class="btns"><button class="btn" id="homeSound">Sound: On</button><button class="btn gold" id="homeMoreSettings">More Settings</button><button class="btn ghost" id="homeSettingsClose">Close</button></div></div></div>
 <div id="ghost"></div>
@@ -215,13 +215,20 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
   <div class="btns"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">Restart</button><button class="btn ghost" id="snd">Sound: On</button><button class="btn gold" id="openSKStudio">SK Studio</button></div>
 </div></div>
 <div id="skStudio" aria-modal="true" role="dialog">
- <div class="sk-panel">
-  <h2 id="skTitle">SK Studio</h2>
-  <p id="skAbout">Welcome to SK Studio.</p>
-  <h3>Games & Promoted Apps</h3><div class="sk-list" id="skPromoList"></div>
-  <h3>Useful Links</h3><div class="sk-list" id="skLinksList"></div>
-  <h3>Information</h3><div class="sk-list" id="skInfoList"></div>
-  <button class="btn sk-close" id="skClose">Close</button>
+ <div class="sk-panel" id="skPanel">
+  <div id="skMainView">
+   <h2 id="skTitle">SK Studio</h2>
+   <p id="skAbout">Welcome to SK Studio.</p>
+   <h3>Games & Promoted Apps</h3><div class="sk-list" id="skPromoList"></div>
+   <h3>Useful Links</h3><div class="sk-list" id="skLinksList"></div>
+   <h3>Information</h3><div class="sk-list" id="skInfoList"></div>
+   <button class="btn sk-close" id="skClose">Close</button>
+  </div>
+  <div id="skPolicyView" style="display:none">
+   <h2 id="skPolicyTitle">Privacy Policy</h2>
+   <p id="skPolicyText"></p>
+   <button class="btn sk-close" id="skPolicyBack">Back</button>
+  </div>
  </div>
 </div>
 
@@ -230,7 +237,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 <div id="splash" class="show">
   <div class="crownS" data-crown></div>
   <div class="logo"><div><span style="color:#ff5a5a">B</span><span style="color:#ffb400">L</span><span style="color:#4cd964">O</span><span style="color:#35c8ff">C</span><span style="color:#c58bff">K</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div>
-  <div class="sub">ADVENTURE MASTER</div>
+  <div class="sub">PRESENTS BY SK STUDIO</div>
   <div class="loader"><i></i><i></i><i></i><i></i></div>
   <div id="tap">TAP TO START</div>
 </div>
@@ -289,18 +296,37 @@ function skRenderHomePromos(){
  const fallback=[{title:"SK ESPORTS",description:"Tournaments, updates & more",url:"https://sahidkhanmewati02-source.github.io/sk-esports-web/",badge:"VISIT"},{title:"MORE GAMES",description:"Explore SK Studio games",url:"https://github.com/sahidkhanmewati02-source/block-blast-android",badge:"GAMES"}];
  (items.length?items:fallback).forEach(item=>{const a=skNode("a","home-promo"),url=skSafeUrl(item.url||item.link||item.web_url);a.href=url||"#";if(url){a.target="_blank";a.rel="noopener noreferrer"}else a.addEventListener("click",e=>e.preventDefault());const badge=item.badge||(item.promoted?"PROMOTED":item.featured?"FEATURED":"");if(badge)a.appendChild(skNode("em","",badge));a.appendChild(skNode("b","",item.title||item.name||"Open"));if(item.description)a.appendChild(skNode("small","",item.description));host.appendChild(a)});
 }
+function skPolicyFallback(kind){
+ return kind==="privacy"
+  ?"SUPER BLOCK BLAST is presented by SK Studio. This game stores gameplay progress and best score on your device using local storage so you can continue playing. The game may request network access to load SK Studio links and settings from Firebase. Any optional external links open third-party websites that have their own privacy practices. SK Studio does not ask players to submit passwords or payment details in this game. If you have a privacy question, use the Contact option provided by SK Studio."
+  :"By playing SUPER BLOCK BLAST, you agree to use the game fairly and not attempt to disrupt, modify, or misuse the game or its services. Game progress and best scores may be stored locally on your device. Optional links and promoted content may lead to third-party services governed by their own terms. The game and its content are provided by SK Studio on an as-available basis. SK Studio may update these terms or game features from time to time.";
+}
+function skOpenPolicy(kind){
+ const c=SK_CONFIG||{},isPrivacy=kind==="privacy";
+ const title=isPrivacy?"Privacy Policy":"Terms of Service";
+ const raw=isPrivacy?(c.privacy_policy_url||c.privacy_policy):(c.terms_url||c.terms);
+ const candidate=typeof raw==="string"?raw.trim():"";
+ const url=skSafeUrl(candidate);
+ if(url&&/^https?:\/\//i.test(candidate)){window.open(url,"_blank","noopener,noreferrer");return}
+ const customText=isPrivacy?(c.privacy_policy_text||c.privacy_policy_content):(c.terms_text||c.terms_content);
+ $("skPolicyTitle").textContent=title;
+ $("skPolicyText").textContent=(typeof customText==="string"&&customText.trim())?customText:(candidate&&!url?candidate:skPolicyFallback(kind));
+ $("skMainView").style.display="none";$("skPolicyView").style.display="block";
+}
 function skRenderConfig(){
  const c=SK_CONFIG||{};$("skTitle").textContent=c.studio_name||"SK Studio";$("skAbout").textContent=c.about||c.description||"Welcome to SK Studio.";
  const promos=$("skPromoList"),links=$("skLinksList"),info=$("skInfoList");promos.replaceChildren();links.replaceChildren();info.replaceChildren();
  const sorted=a=>(Array.isArray(a)?a:Object.values(a||{})).filter(Boolean).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
- sorted(c.promo_apps).forEach(x=>skAddLink(promos,x));sorted([...(Array.isArray(c.custom_links)?c.custom_links:Object.values(c.custom_links||{})),...(Array.isArray(c.social_links)?c.social_links:Object.values(c.social_links||{}))]).forEach(x=>skAddLink(links,x));skRenderHomePromos();
- [["Privacy Policy",c.privacy_policy_url||c.privacy_policy],["Terms & Conditions",c.terms_url||c.terms],["Contact",c.contact_url||c.contact],["About",c.about_url]].forEach(([t,v])=>{if(v){const row=skNode("div","sk-item"),b=skNode("b","",t),a=skNode("a","","Open");a.href=skSafeUrl(v)||"#";a.target="_blank";a.rel="noopener noreferrer";row.append(b,a);info.appendChild(row)}});
+ sorted(c.promo_apps).forEach(x=>skAddLink(promos,x));
+ sorted([...(Array.isArray(c.custom_links)?c.custom_links:Object.values(c.custom_links||{})),...(Array.isArray(c.social_links)?c.social_links:Object.values(c.social_links||{}))]).forEach(x=>skAddLink(links,x));
+ const addPolicy=(title,kind)=>{const row=skNode("div","sk-item"),b=skNode("b","",title),a=skNode("button","btn ghost","Open");a.type="button";a.addEventListener("click",()=>skOpenPolicy(kind));row.append(b,a);info.appendChild(row)};
+ addPolicy("Privacy Policy","privacy");addPolicy("Terms of Service","terms");
+ [["Contact Us",c.contact_url||c.contact],["About Us",c.about_url]].forEach(([t,v])=>{if(v){const row=skNode("div","sk-item"),b=skNode("b","",t),a=skNode("a","","Open");const url=skSafeUrl(v);a.href=url||"#";if(url){a.target="_blank";a.rel="noopener noreferrer"}else a.addEventListener("click",e=>e.preventDefault());row.append(b,a);info.appendChild(row)}});
  if(!promos.children.length)promos.appendChild(skNode("p","","No promoted games available."));
  if(!links.children.length)links.appendChild(skNode("p","","No custom links available."));
  const shareRow=skNode("div","sk-item"),shareText=skNode("b","","Share this game"),shareBtn=skNode("button","btn ghost","Share");shareBtn.type="button";shareBtn.addEventListener("click",async()=>{const data={title:"SUPER BLOCK BLAST - SK Studio",text:"Play SUPER BLOCK BLAST by SK Studio!",url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);shareBtn.textContent="Link Copied"}}catch(e){}});shareRow.append(shareText,shareBtn);info.appendChild(shareRow);
-  if(!info.children.length)info.appendChild(skNode("p","","Information links will appear here."));
 }
-function skShow(){skRenderConfig();$("skStudio").classList.add("show")}
+function skShow(){skRenderConfig();$("skMainView").style.display="block";$("skPolicyView").style.display="none";$("skStudio").classList.add("show")}
 function skHide(){$("skStudio").classList.remove("show")}
 function skApplyAds(a){
  if(!a||typeof a!=="object")return;
@@ -1124,9 +1150,11 @@ document.addEventListener("visibilitychange",()=>{
 function toggleSound(){
   AU.on=!AU.on;try{localStorage.setItem("bb_snd",AU.on?"1":"0")}catch(e){}
   $("snd").textContent="Sound: "+(AU.on?"On":"Off");
-$("openSKStudio").addEventListener("click",skShow);
-$("skClose").addEventListener("click",skHide);
-$("skStudio").addEventListener("click",e=>{if(e.target.id==="skStudio")skHide()});
+$("openSKStudio").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();skShow()});
+$("skClose").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();skHide()});
+$("skPolicyBack").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("skPolicyView").style.display="none";$("skMainView").style.display="block"});
+$("skPanel").addEventListener("click",e=>e.stopPropagation());
+$("skStudio").addEventListener("click",e=>{if(e.target===$("skStudio"))skHide()});
   if(AU.on){au();startMusic()}else{stopMusic();try{speechSynthesis.cancel()}catch(e){}}
 }
 // ---- Settings (gear) ----
@@ -1217,7 +1245,7 @@ $("giveUp").addEventListener("click",giveUp);
 $("gear").addEventListener("click",openPause);
 $("homePlay").addEventListener("click",beginNewGame);$("homeContinue").addEventListener("click",continueSavedGame);
 $("homeGear").addEventListener("click",()=>{$("homeSound").textContent="Sound: "+(AU.on?"On":"Off");$("homeSettings").classList.add("show")});$("homeSettingsClose").addEventListener("click",()=>$("homeSettings").classList.remove("show"));
-$("homeMoreSettings").addEventListener("click",()=>{$("homeSettings").classList.remove("show");skShow()});$("homeSound").addEventListener("click",()=>{toggleSound();$("homeSound").textContent="Sound: "+(AU.on?"On":"Off")});
+$("homeMoreSettings").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("homeSettings").classList.remove("show");skShow()});$("homeSound").addEventListener("click",()=>{toggleSound();$("homeSound").textContent="Sound: "+(AU.on?"On":"Off")});
 $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start(true)});
 $("snd").addEventListener("click",toggleSound);
