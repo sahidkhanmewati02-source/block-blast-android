@@ -82,7 +82,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _hideHtmlSplash() async {
-    if (!_webViewReady) return;
     try {
       await controller.runJavaScript(
         'if (window.bbHideSplash) { window.bbHideSplash(); }',
@@ -162,16 +161,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       // Hard fallback: never wait for Firebase, Firestore, sound, or admin config.
       _splashFallback = Timer(const Duration(seconds: 3), () {
         if (!mounted) return;
-        if (_webViewReady) {
-          _hideHtmlSplash();
-        } else {
-          debugPrint('3-second startup fallback reached before page finish.');
-          // The local asset is expected to finish loading; expose retry if it did not.
-          setState(() {
-            _loading = false;
-            loadError ??= 'Game page did not finish loading in 3 seconds.';
-          });
-        }
+        // Independently ask the local HTML to dismiss its splash. This does not
+        // wait for onPageFinished, Firebase, Firestore, or any remote config.
+        _hideHtmlSplash();
       });
 
       // pubspec.yaml declares assets/block-blast.html; build.yml copies the root
