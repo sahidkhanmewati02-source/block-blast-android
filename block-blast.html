@@ -1781,6 +1781,7 @@ setTimeout(function(){
  if(typeof window.bbHideSplash==="function"){try{window.bbHideSplash();return}catch(e){}}
  splash.classList.add("fade");
  setTimeout(function(){if(splash.parentNode)splash.remove()},500);
+ document.documentElement.classList.remove("bb-intro");
  document.body.classList.add("home");
 },3000);
 </body>
