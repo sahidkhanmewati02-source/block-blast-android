@@ -346,6 +346,9 @@ function bbFirestoreValue(value){
  if(Object.prototype.hasOwnProperty.call(value,"doubleValue"))return Number(value.doubleValue);
  if(Object.prototype.hasOwnProperty.call(value,"booleanValue"))return value.booleanValue;
  if(Object.prototype.hasOwnProperty.call(value,"timestampValue"))return value.timestampValue;
+ if(Object.prototype.hasOwnProperty.call(value,"nullValue"))return null;
+ if(value.mapValue&&value.mapValue.fields)return Object.fromEntries(Object.entries(value.mapValue.fields).map(([k,v])=>[k,bbFirestoreValue(v)]));
+ if(value.arrayValue&&Array.isArray(value.arrayValue.values))return value.arrayValue.values.map(bbFirestoreValue);
  return null;
 }
 function bbAppFromFirestore(doc){
