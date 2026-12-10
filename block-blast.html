@@ -426,6 +426,30 @@ function skRenderConfig(){
 }
 let moreSettingsReturnToSettings=false;
 function resetModalLayers(){const h=$("homeSettings"),m=$("moreSettingsModal");if(h){h.style.pointerEvents="";h.style.visibility="";h.style.opacity=""}if(m){m.style.pointerEvents="";m.style.visibility="";m.style.opacity=""}}
+function openSettings(){
+ const panel=$("homeSettings");if(!panel)return;
+ $("homeSound").textContent="Sound: "+(AU.on?"On":"Off");
+ panel.classList.add("show");panel.setAttribute("aria-hidden","false");
+}
+function closeSettings(){
+ const panel=$("homeSettings");if(!panel)return;
+ panel.classList.remove("show");panel.setAttribute("aria-hidden","true");
+}
+function openMoreSettings(returnToSettings){
+ moreSettingsReturnToSettings=!!returnToSettings;
+ const modal=$("moreSettingsModal");if(!modal)return;
+ if(moreSettingsReturnToSettings)closeSettings();
+ $("legalModal").style.display="none";$("skMainView").style.display="block";
+ skRenderConfig();modal.classList.add("show");modal.setAttribute("aria-hidden","false");
+ ["app","social","contact","share","terms","privacy","about","licenses"].forEach(id=>sbbLoadDoc(id));
+}
+function closeMoreSettings(){
+ const modal=$("moreSettingsModal");if(!modal)return;
+ modal.classList.remove("show");modal.setAttribute("aria-hidden","true");
+ $("legalModal").style.display="none";$("skMainView").style.display="block";
+ resetModalLayers();
+ if(moreSettingsReturnToSettings){moreSettingsReturnToSettings=false;openSettings();}
+}
 function skApplyAds(a){
  if(!a||typeof a!=="object")return;
  const network=String(a.network||"none").toLowerCase();
