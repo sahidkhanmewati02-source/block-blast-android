@@ -161,9 +161,17 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       // Hard fallback: never wait for Firebase, Firestore, sound, or admin config.
       _splashFallback = Timer(const Duration(seconds: 3), () {
         if (!mounted) return;
-        // Independently ask the local HTML to dismiss its splash. This does not
-        // wait for onPageFinished, Firebase, Firestore, or any remote config.
-        _hideHtmlSplash();
+        if (_webViewReady) {
+          // onPageFinished normally wins this race; this is an idempotent backup.
+          _hideHtmlSplash();
+        } else {
+          // Hide the stuck WebView splash behind a native retry screen if the
+          // local asset has not finished loading by the hard 3-second deadline.
+          setState(() {
+            _loading = false;
+            loadError ??= 'Game page did not finish loading in 3 seconds.';
+          });
+        }
       });
 
       // pubspec.yaml declares assets/block-blast.html; build.yml copies the root
