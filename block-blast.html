@@ -183,11 +183,12 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 #moreSettingsModal h3{margin:18px 0 8px;color:#ffe08a;font-size:17px}
 #moreSettingsModal p{margin:6px 0;color:#eee;line-height:1.4;white-space:pre-wrap}
 #moreSettingsModal .sk-list{display:grid;gap:8px}
-#moreSettingsModal .sk-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:10px;background:#ffffff18;border:1px solid #ffffff25}
+#moreSettingsModal .sk-item{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:7px 10px;border-radius:10px;background:#ffffff18;border:1px solid #ffffff25}#moreSettingsModal .sk-item>div:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:8px}#moreSettingsModal .sk-item b{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#moreSettingsModal .sk-item .btn,#moreSettingsModal .sk-item>a{flex:0 0 72px;min-width:72px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;margin:0;padding:8px 10px}
 #moreSettingsModal .sk-item b{display:block}
 #moreSettingsModal .sk-badge{font-size:10px;font-weight:900;color:#222;background:#ffd34d;padding:3px 6px;border-radius:5px;margin-left:5px}
 #moreSettingsModal .sk-item a{color:#9fe4ff;font-weight:800;text-decoration:none;white-space:nowrap}
-#moreSettingsModal .sk-close{margin-top:16px}#legalModal{display:none}#legalModal[style*="display: block"]{display:block!important}#legalModal #skPolicyText{max-height:65vh;overflow:auto;white-space:pre-line;line-height:1.55}
+#moreSettingsModal .sk-close{margin-top:16px}#legalModal{display:none}#legalModal[style*="display: block"]{display:block!important}#legalModal #skPolicyText{display:block;max-height:calc(86vh - 112px);overflow-y:auto;overscroll-behavior:contain;white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere;padding:4px 2px}
+#legalModal[style*="display: block"]{display:flex!important;flex-direction:column;max-height:calc(86vh - 36px)}#legalModal #skPolicyText{flex:1;min-height:0;max-height:none}#skPolicyBack{position:sticky;bottom:0;flex:none;z-index:2}
 
 /* ===== Firestore Promoted Apps / More Games ===== */
 #homeMoreGames{display:none;position:relative}
@@ -254,14 +255,14 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
   <div id="skMainView">
    <h2 id="skTitle">More Settings</h2>
    <p id="skAbout">Welcome to SK Studio.</p>
-   <h3>Games & Promoted Apps</h3><div class="sk-list" id="skPromoList"></div>
+   <section id="skPromoSection"><h3>Games & Promoted Apps</h3><div class="sk-list" id="skPromoList"></div></section>
    <h3>Useful Links</h3><div class="sk-list" id="skLinksList"></div>
    <h3>Game Information & Legal</h3><div class="sk-list" id="skInfoList"></div>
    <button class="btn sk-close" id="skClose">Close</button>
   </div>
   <div id="legalModal" style="display:none">
    <h2 id="skPolicyTitle">Privacy Policy</h2>
-   <p id="skPolicyText"></p>
+   <div id="skPolicyText"></div>
    <button class="btn sk-close" id="skPolicyBack">Back</button>
   </div>
  </div>
@@ -334,7 +335,9 @@ const SK_CONFIG_PATH="sk_studio_config";
 const SK_CACHE_KEY="sk_studio_config_cache";
 const BB_FIRESTORE_PROJECT_ID="block-blast-control";
 const BB_FIRESTORE_API_KEY="AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c";
-const BB_APPS_CACHE_KEY="bb_promoted_apps_cache";
+const BB_APPS_CACHE_KEY="bb_promoted_apps_cache_v3";
+const BB_ADMIN_CONTENT_CACHE_KEY="bb_admin_content_cache_v1";
+try{["bb_promoted_apps_cache","bb_promoted_apps_cache_v1","bb_promoted_apps_cache_v2"].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let BB_PROMOTED_APPS=[];
 function bbFirestoreValue(value){
  if(!value||typeof value!=="object")return null;
@@ -375,8 +378,10 @@ function bbVisibleApps(){return BB_PROMOTED_APPS.filter(app=>app&&app.visible!==
 function bbRenderPromotedApps(){
  const apps=bbVisibleApps(),wrap=bbById("homePromoWrap"),button=bbById("homeMoreGames"),count=bbById("homeMoreGamesCount"),row=bbById("homePromoList");
  if(!wrap||!button||!row)return;
- wrap.classList.toggle("show",apps.length>0);button.classList.toggle("show",apps.length>0);count.textContent=String(apps.length);row.replaceChildren();
+ const show=apps.length>0&&skIsVisible("showPromotedApps");
+ wrap.classList.toggle("show",show);button.classList.toggle("show",show);count.textContent=String(apps.length);row.replaceChildren();
  apps.forEach(app=>{const item=skNode("button","home-promo-item");item.type="button";item.setAttribute("aria-label","Open "+app.name+" in Google Play");bbAppendAppIcon(item,app,false);item.appendChild(skNode("span","home-promo-name",app.name));item.addEventListener("click",()=>bbOpenPlayStore(app));row.appendChild(item);});
+ skRenderPromotedAppsSettings();
  if(bbById("moreGamesModal").classList.contains("show"))bbRenderMoreGames();
 }
 function bbRenderMoreGames(){
@@ -466,7 +471,7 @@ function skPolicyFallback(kind){
   "For privacy questions or requests, use the Contact Us link shown in More Settings (when configured) or the official SK STUDIO contact/social link published with the game.",
   "",
   "Last updated: 10 December 2026"
- ].join("\\n");
+ ].join("\n");
  return [
   "SUPER BLOCK BLAST — TERMS OF SERVICE",
   "Presented by SK STUDIO",
@@ -502,55 +507,78 @@ function skPolicyFallback(kind){
   "These terms are subject to applicable laws of India. Any dispute will be handled by the competent courts under applicable law. For questions, use the Contact Us link shown in More Settings (when configured) or the official SK STUDIO contact/social link published with the game.",
   "",
   "Last updated: 10 December 2026"
- ].join("\\n");
+ ].join("\n");
+}
+function skNormalizeText(value){return String(value||"").replace(/\\n/g,"\n").replace(/\r\n?/g,"\n")}
+function skRenderPolicyText(host,value){
+ const text=skNormalizeText(value),lines=text.split("\n");host.replaceChildren();
+ let paragraph=[];
+ const flush=()=>{if(!paragraph.length)return;const p=document.createElement("p");p.textContent=paragraph.join(" ");host.appendChild(p);paragraph=[]};
+ lines.forEach(line=>{
+  const t=line.trim();
+  if(!t){flush();return}
+  const heading=t.match(/^#{1,3}\s+(.+)$/);
+  if(heading){flush();const h=document.createElement("h3");h.textContent=heading[1];host.appendChild(h);return}
+  if(/^[-*]\s+/.test(t)){flush();const li=document.createElement("p");li.textContent="• "+t.replace(/^[-*]\s+/,"");host.appendChild(li);return}
+  paragraph.push(t);
+ });
+ flush();
+}
+function skIsVisible(key){const v=SK_CONFIG&&SK_CONFIG.visibility;return !v||v[key]!==false}
+let BB_APP_INFO=null;
+function skRenderVersion(){const about=bbById("skAbout");if(!about)return;if(BB_APP_INFO&&BB_APP_INFO.version)about.textContent="Version: "+BB_APP_INFO.version+" (build "+(BB_APP_INFO.build||"0")+")";else about.textContent=window.AppBridge?"":"Version: web"}
+window.bbSetAppInfo=function(info){BB_APP_INFO=info&&typeof info==="object"?info:null;skRenderVersion()};
+function skOpenExternal(url){const raw=String(url||"").trim(),safe=/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(raw)?raw:skSafeUrl(raw);if(!safe)return;try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"openUrl",url:safe}));return}}catch(e){}try{window.open(safe,"_blank","noopener,noreferrer")}catch(e){}}
+function skAddContactAction(host,label,url,kind){const row=skNode("div","sk-item"),left=skNode("div",""),title=skNode("b","",label),btn=skNode("button","btn ghost","Open");left.appendChild(title);btn.type="button";btn.addEventListener("click",()=>{if(kind==="email"){try{location.href=url}catch(e){}}else skOpenExternal(url)});row.append(left,btn);host.appendChild(row)}
+function skOpenContact(){
+ const c=SK_CONFIG.contact||{},social=SK_CONFIG.social||{},links=[];
+ const email=String(c.supportEmail||c.email||"").trim(),website=String(c.website||"").trim();
+ if(email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))links.push({label:"Email Support",url:"mailto:"+email,kind:"email"});
+ if(website)links.push({label:"Website",url:website});
+ for(const key of ["instagram","youtube","telegram"]){const value=String(c[key]||social[key]||"").trim();if(value)links.push({label:key[0].toUpperCase()+key.slice(1),url:value})}
+ bbById("skPolicyTitle").textContent="Contact Us";const host=bbById("skPolicyText");host.replaceChildren();
+ if(!links.length)host.textContent="Contact details coming soon";else links.forEach(x=>skAddContactAction(host,x.label,x.url,x.kind));
+ bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
 }
 function skOpenPolicy(kind){
- const c=SK_CONFIG||{};
- const docs={
+ if(kind==="contact"){skOpenContact();return}
+ const c=SK_CONFIG||{},docs={
   privacy:{title:"Privacy Policy",url:c.privacy_policy_url||c.privacy_policy,text:c.privacy_policy_text||c.privacy_policy_content},
   terms:{title:"Terms of Service",url:c.terms_url||c.terms,text:c.terms_text||c.terms_content},
   rules:{title:"Game Rules",url:c.game_rules_url,text:c.game_rules_text},
-  about:{title:"About SUPER BLOCK BLAST",url:c.about_url,text:c.about_text||c.about||c.description},
-  contact:{title:"Contact Us",url:c.contact_url||c.contact,text:c.contact_text||"For support, feedback or questions about SUPER BLOCK BLAST, use the official SK STUDIO contact or social links listed in More Settings."},licenses:{title:"Open Source Licenses",url:c.licenses_url,text:c.licenses_text||"This game may use open-source software components. Their respective licenses and notices apply. The Flutter WebView app and game components retain their original third-party license terms."}
+  about:{title:"About Us",url:c.about_url,text:c.about_text||c.about||c.description},
+  licenses:{title:"Open Source Licenses",url:c.licenses_url,text:c.licenses_text}
  };
  const doc=docs[kind]||docs.privacy,candidate=typeof doc.url==="string"?doc.url.trim():"",url=skSafeUrl(candidate);
- if(url&&/^https?:\/\//i.test(candidate)){try{const opened=window.open(url,"_blank","noopener,noreferrer");if(opened)return}catch(err){console.warn("External link blocked; showing local fallback.",err)}}
- const fallback=kind==="privacy"||kind==="terms"?skPolicyFallback(kind):kind==="rules"?[
-  "SUPER BLOCK BLAST — GAME RULES","Presented by SK STUDIO","","1. Place the available blocks on the board.","2. Complete a full row or column to clear it and earn points.","3. Plan placements carefully; the game ends when no available piece fits.","4. Your current score, board and available pieces may be saved locally for Continue.","5. Play fairly. Do not modify the game or use unauthorised tools."
- ].join("\\n"):kind==="about"?"SUPER BLOCK BLAST is a block puzzle game presented by SK STUDIO. Play, clear rows and columns, beat your BEST SCORE and continue your saved match.":"For support, feedback or questions, use the official SK STUDIO contact or social links listed in More Settings.";
- bbById("skPolicyTitle").textContent=doc.title;
- bbById("skPolicyText").textContent=(typeof doc.text==="string"&&doc.text.trim())?doc.text:(candidate&&!url?candidate:fallback);
- bbById("skPolicyText").style.whiteSpace="pre-line";
- bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
+ if(url&&/^https?:\/\//i.test(candidate)){skOpenExternal(url);return}
+ const fallback=kind==="privacy"||kind==="terms"?skPolicyFallback(kind):kind==="rules"?["SUPER BLOCK BLAST — GAME RULES","Presented by SK STUDIO","","1. Place the available blocks on the board.","2. Complete a full row or column to clear it and earn points.","3. Plan placements carefully; the game ends when no available piece fits.","4. Your current score, board and available pieces may be saved locally for Continue.","5. Play fairly. Do not modify the game or use unauthorised tools."].join("\n"):kind==="about"?"SUPER BLOCK BLAST is a block puzzle game presented by SK STUDIO. Play, clear rows and columns, beat your BEST SCORE and continue your saved match.":"This game may use open-source software components. Their respective licenses and notices apply.";
+ bbById("skPolicyTitle").textContent=doc.title;const rawText=(typeof doc.text==="string"&&doc.text.trim())?doc.text:(candidate&&!url?candidate:fallback);
+ skRenderPolicyText(bbById("skPolicyText"),rawText);bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
+}
+function skShareWithFriends(){
+ const share=SK_CONFIG.share||{},message=String(share.message||"Play SUPER BLOCK BLAST by SK STUDIO!").trim(),url=String(share.url||location.href).trim(),text=[message,url].filter(Boolean).join("\n");
+ try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"share",text,subject:"SUPER BLOCK BLAST - SK STUDIO"}));return}}catch(e){}
+ try{if(navigator.share){navigator.share({title:"SUPER BLOCK BLAST - SK STUDIO",text:message,url}).catch(()=>{});return}}catch(e){}
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(()=>{})}catch(e){}
+}
+function skRenderPromotedAppsSettings(){
+ const section=bbById("skPromoSection"),host=bbById("skPromoList");if(!section||!host)return;
+ const apps=bbVisibleApps(),show=apps.length>0&&skIsVisible("showPromotedApps");section.style.display=show?"":"none";host.replaceChildren();if(!show)return;
+ apps.forEach(app=>{const row=skNode("div","sk-item"),left=skNode("div",""),title=skNode("b","",app.name),btn=skNode("button","btn ghost","Open");bbAppendAppIcon(left,app,false);left.appendChild(title);btn.type="button";btn.addEventListener("click",()=>bbOpenPlayStore(app));row.append(left,btn);host.appendChild(row)});
 }
 function skRenderConfig(){
- const c=SK_CONFIG||{};
- const promos=bbById("skPromoList"),links=bbById("skLinksList"),info=bbById("skInfoList");
- [promos,links,info].forEach(el=>{if(el)el.replaceChildren()});
- bbById("skTitle").textContent="More Settings";
- bbById("skAbout").textContent="Version: 11.1.3";
- const asArray=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
- const sorted=v=>asArray(v).filter(x=>x&&x.active!==false).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
- const addAction=(host,title,fn,badgeText)=>{
-  const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");
-  if(badgeText)b.appendChild(skNode("span","sk-badge",badgeText));
-  left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){console.error("More Settings action failed:",err)}});
-  row.append(left,btn);host.appendChild(row);
- };
- const addConfigLinks=(host,items)=>items.forEach(x=>skAddLink(host,x));
- addConfigLinks(promos,sorted(c.promo_apps));
- if(!promos.children.length){
-  ["Block Blast Lite","Rotate Rings"].forEach(name=>addAction(promos,name,()=>{const match=sorted(c.promo_apps).find(x=>(x.title||x.name)===name);const url=skSafeUrl(match&&(match.url||match.link||match.web_url));if(url)window.open(url,"_blank","noopener,noreferrer")}));
- }
- addConfigLinks(links,[...sorted(c.custom_links),...sorted(c.social_links)]);
- addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
- addAction(info,"Share with Friends",async()=>{const data={title:"SUPER BLOCK BLAST - SK STUDIO",text:"Play SUPER BLOCK BLAST by SK STUDIO!",url:location.href};try{if(navigator.share){await navigator.share(data);return}if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(data.url);return}}catch(err){console.warn("Share unavailable; using copy fallback.",err)}try{window.prompt("Copy this game link:",data.url)}catch(err){console.warn("Share fallback unavailable.",err)}});
- addAction(info,"Contact Us",()=>skOpenPolicy("contact"));
+ const c=SK_CONFIG||{},promos=bbById("skPromoList"),links=bbById("skLinksList"),info=bbById("skInfoList");[promos,links,info].forEach(el=>{if(el)el.replaceChildren()});
+ bbById("skTitle").textContent="More Settings";skRenderVersion();
+ const asArray=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]),sorted=v=>asArray(v).filter(x=>x&&x.active!==false).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
+ const addAction=(host,title,fn)=>{const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){console.error("More Settings action failed:",err)}});row.append(left,btn);host.appendChild(row)};
+ skRenderPromotedAppsSettings();if(skIsVisible("showSocialLinks"))addConfigLinks(links,[...sorted(c.custom_links),...sorted(c.social_links)]);
+ if(skIsVisible("showContact"))addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
+ if(skIsVisible("showShare"))addAction(info,"Share with Friends",()=>skShareWithFriends());
  info.appendChild(skNode("h3","","OFFICIAL"));
- addAction(info,"Terms of Service",()=>openLegalModal("terms"));
- addAction(info,"Privacy Policy",()=>openLegalModal("privacy"));
- addAction(info,"About Us",()=>openLegalModal("about"));
- addAction(info,"Open Source Licenses",()=>openLegalModal("licenses"));
+ if(skIsVisible("showTerms"))addAction(info,"Terms of Service",()=>openLegalModal("terms"));
+ if(skIsVisible("showPrivacy"))addAction(info,"Privacy Policy",()=>openLegalModal("privacy"));
+ if(skIsVisible("showAbout"))addAction(info,"About Us",()=>openLegalModal("about"));
+ if(skIsVisible("showLicenses"))addAction(info,"Open Source Licenses",()=>openLegalModal("licenses"));
 }
 let moreSettingsReturnToSettings=false;
 function resetModalLayers(){
@@ -592,7 +620,7 @@ function openMoreSettings(returnToSettings=true){
  bbById("skMainView").style.display="block";bbById("legalModal").style.display="none";
  modal.classList.add("show");modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";modal.style.pointerEvents="auto";modal.style.zIndex="100000";
  modal.setAttribute("aria-hidden","false");
- try{skRenderConfig()}catch(err){console.error("More Settings render failed:",err);bbById("skAbout").textContent="Version: 11.1.3";bbById("skInfoList").textContent="Settings are temporarily unavailable. Built-in information is still available."}
+ try{skRenderConfig()}catch(err){console.error("More Settings render failed:",err);bbById("skAbout").textContent="";bbById("skInfoList").textContent="Settings are temporarily unavailable. Built-in information is still available."}
 }
 function closeMoreSettings(){
  const modal=bbById("moreSettingsModal");
@@ -619,7 +647,7 @@ function skApplyAds(a){
  AD_CONFIG.reviveEnabled=a.revive_enabled!==false&&network!=="none";
  AD_CONFIG.interstitialEnabled=a.interstitial_enabled!==false&&network!=="none";if(window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner();
 }
-function skApplyConfig(c){if(!c||typeof c!=="object")return;SK_CONFIG=c;if(c.ads_config)skApplyAds(c.ads_config);skRenderConfig()}
+function skApplyConfig(c){if(!c||typeof c!=="object")return;SK_CONFIG={...SK_CONFIG,...c};if(c.ads_config)skApplyAds(c.ads_config);skRenderConfig()}
 async function loadSKStudioConfig(){
  try{const cached=JSON.parse(localStorage.getItem(SK_CACHE_KEY)||"null");if(cached)skApplyConfig(cached)}catch(e){}
  try{
@@ -627,6 +655,29 @@ async function loadSKStudioConfig(){
   const response=await bbFetchWithTimeout(url+"?ts="+Date.now(),{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("Firebase HTTP "+response.status);
   const data=await response.json();if(data&&typeof data==="object"){try{localStorage.setItem(SK_CACHE_KEY,JSON.stringify(data))}catch(e){}skApplyConfig(data)}
  }catch(e){console.warn("SK Studio config offline; using cached/default settings.",e)}
+}
+function bbDecodeContentDocument(doc){
+ const fields=doc&&doc.fields||{},out={};Object.keys(fields).forEach(k=>{out[k]=bbFirestoreValue(fields[k])});return out;
+}
+function bbApplyAdminContent(docs){
+ const get=id=>docs&&docs[id]||{},privacy=get("privacy"),terms=get("terms"),about=get("about"),licenses=get("licenses");
+ SK_CONFIG={...SK_CONFIG,privacy_policy_text:privacy.body||privacy.text||"",terms_text:terms.body||terms.text||"",about_text:about.body||about.text||"",licenses_text:licenses.body||licenses.text||"",contact:get("contact"),share:get("share"),social:get("social"),visibility:get("visibility")};
+ skRenderConfig();
+}
+async function loadAdminContent(){
+ try{const cached=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(cached&&typeof cached==="object")bbApplyAdminContent(cached)}catch(e){}
+ const ids=["privacy","terms","about","licenses","contact","share","social","visibility"];
+ const docs={};
+ const results=await Promise.allSettled(ids.map(async id=>{
+  const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/content/"+id+"?key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
+  const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});
+  if(response.status===404){docs[id]={};return}
+  if(!response.ok)throw new Error("Firestore "+id+" read failed: "+response.status);
+  docs[id]=bbDecodeContentDocument(await response.json());
+ }));
+ const failed=results.some(x=>x.status==="rejected");
+ if(!failed){try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(e){}bbApplyAdminContent(docs)}
+ else console.warn("Some admin content documents were unavailable; cached/built-in text remains active.",results.filter(x=>x.status==="rejected"));
 }
 window.SKAds={
  showBanner:()=>{if(AD_CONFIG.bannerEnabled!==false&&window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner()},
@@ -1377,10 +1428,12 @@ function boot(){
  let splashHidden=false;
  window.bbHideSplash=function(){
   if(splashHidden)return;splashHidden=true;
-  const sp=$("splash");if(sp){sp.classList.add("fade");setTimeout(()=>{if(sp.parentNode)sp.remove()},500);}
+  const sp=$("splash");if(sp){sp.classList.add("fade");setTimeout(()=>{if(sp.parentNode)sp.remove()},500)}
   showHome(saved);
  };
- // Keep the HTML usable when run outside the Flutter wrapper too.
+ let splashTimerStarted=false;
+ window.bbPageLoaded=function(){if(splashHidden||splashTimerStarted)return;splashTimerStarted=true;setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},2000)};
+ window.bbPageLoaded();
  setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},3000);
 }
 window.addEventListener("pagehide",()=>save());
@@ -1703,9 +1756,20 @@ bbSafeStartup("build",build);
 bbSafeStartup("banner",initBanner);
 bbSafeStartup("layout",layout);
 bbSafeStartup("settings config",()=>loadSKStudioConfig());
+bbSafeStartup("admin content",()=>loadAdminContent());
 bbSafeStartup("promoted apps",bbLoadPromotedApps);
 bbSafeStartup("game boot",boot);
 })();
 </script>
+<script>
+// Independent local safety net: even a startup exception cannot leave the branded splash covering the app forever.
+setTimeout(function(){
+ const splash=document.getElementById("splash");
+ if(!splash)return;
+ if(typeof window.bbHideSplash==="function"){try{window.bbHideSplash();return}catch(e){}}
+ splash.classList.add("fade");
+ setTimeout(function(){if(splash.parentNode)splash.remove()},500);
+ document.body.classList.add("home");
+},3000);
 </body>
 </html>

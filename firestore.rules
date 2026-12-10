@@ -7,10 +7,11 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
     match /content/{documentId} {
-      allow read: if documentId in [
+      allow get: if documentId in [
         "privacy", "terms", "about", "licenses",
-        "contact", "share", "social", "app"
+        "contact", "share", "social", "visibility"
       ];
+      allow list: if false;
       allow create, update, delete: if isSingleAdmin();
     }
     match /apps/{appId} {
