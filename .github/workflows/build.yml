@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/firestore-legal-settings
   workflow_dispatch:
 
 jobs:
@@ -27,6 +28,22 @@ jobs:
 
       - name: Generate Android project files
         run: flutter create --platforms=android --project-name block_blast .
+
+      - name: Add Android internet permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          permission = '<uses-permission android:name="android.permission.INTERNET" />'
+          if permission not in s:
+              marker = '<manifest '
+              i = s.find('>', s.find(marker))
+              if i < 0:
+                  raise SystemExit("Could not find manifest root")
+              s = s[:i + 1] + '\\n    ' + permission + s[i + 1:]
+              p.write_text(s)
+          PY
 
       - name: Install dependencies
         run: flutter pub get
