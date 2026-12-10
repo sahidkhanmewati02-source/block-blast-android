@@ -392,7 +392,7 @@ function skRenderConfig(){
  const sorted=a=>(Array.isArray(a)?a:Object.values(a||{})).filter(Boolean).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
  sorted(c.promo_apps).forEach(x=>skAddLink(promos,x));
  sorted([...(Array.isArray(c.custom_links)?c.custom_links:Object.values(c.custom_links||{})),...(Array.isArray(c.social_links)?c.social_links:Object.values(c.social_links||{}))]).forEach(x=>skAddLink(links,x));
- const addDoc=(title,kind)=>{const row=skNode("div","sk-item"),b=skNode("b","",title),a=skNode("button","btn ghost","Open");a.type="button";a.addEventListener("click",()=>skOpenPolicy(kind));row.append(b,a);info.appendChild(row)};
+ const addDoc=(title,kind)=>{const row=skNode("div","sk-item"),b=skNode("b","",title),a=skNode("button","btn ghost","Open");a.type="button";a.addEventListener("click",()=>openLegalModal(kind));row.append(b,a);info.appendChild(row)};
  addDoc("Privacy Policy","privacy");addDoc("Terms of Service","terms");addDoc("Game Rules","rules");addDoc("About Game","about");addDoc("Contact & Support","contact");
  if(!promos.children.length)promos.appendChild(skNode("p","","No promoted games available."));
  if(!links.children.length)links.appendChild(skNode("p","","No extra links configured yet. Add them in Firebase sk_studio_config."));
@@ -405,6 +405,7 @@ function resetModalLayers(){
  if(more){more.style.pointerEvents="";more.style.visibility="";more.style.opacity="";}
 }
 function openSettings(){
+ if($("pause").classList.contains("show"))closePause();
  resetModalLayers();
  const home=$("homeSettings");
  skHide();
@@ -433,6 +434,7 @@ function closeMoreSettings(){
  else {closeSettings();const pause=$("pause");if(pause)pause.style.pointerEvents="";}
 }
 function openLegalModal(type){
+ $("legalModal").style.display="none";
  skOpenPolicy(type);
 }
 function skShow(){openMoreSettings(false)}
@@ -1370,7 +1372,7 @@ trayEl.addEventListener("pointerdown",e=>{ // delegated: works for every tray re
 $("again").addEventListener("click",playAgain);
 $("watchAd").addEventListener("click",onWatchAd);
 $("giveUp").addEventListener("click",giveUp);
-$("gear").addEventListener("click",openPause);
+$("gear").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openSettings()});
 $("homePlay").addEventListener("click",beginNewGame);$("homeContinue").addEventListener("click",continueSavedGame);
 $("homeGear").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openSettings()});
 $("homeSettingsClose").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeSettings()});
