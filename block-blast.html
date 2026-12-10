@@ -172,7 +172,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 .home-promo-wrap{width:100%;max-width:560px;flex:none}.home-promo-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;color:#fff;font-size:13px;font-weight:900;letter-spacing:1.2px}
 #homePromoList{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scrollbar-width:none;touch-action:pan-x}#homePromoList::-webkit-scrollbar{display:none}
 .home-promo{flex:0 0 142px;min-width:0;min-height:86px;padding:10px;border-radius:13px;text-decoration:none;color:#fff;background:linear-gradient(145deg,#293e70,#18294f);border:1px solid #ffffff42;box-shadow:0 4px 10px #0003;display:flex;flex-direction:column;justify-content:center;text-align:left}.home-promo b{font-size:13px;line-height:1.2}.home-promo small{font-size:10px;line-height:1.25;margin-top:5px;color:#dce6ff}.home-promo em{align-self:flex-start;margin-bottom:5px;padding:2px 5px;border-radius:5px;background:#ffd34d;color:#30233a;font-size:9px;font-style:normal;font-weight:1000}
-#homeSettings{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;padding:18px;background:#080b18ed;pointer-events:auto}#homeSettings.show{display:flex!important}#homeSettings .card{position:relative;z-index:9001}#homeSettings .card{max-height:85vh;overflow:auto}#homeSettings .btn{font-size:17px}
+#homeSettings{position:fixed;inset:0;z-index:50000;display:none;align-items:center;justify-content:center;padding:18px;background:#080b18ed;pointer-events:auto}#homeSettings.show{display:flex!important}#homeSettings .card{position:relative;z-index:9001}#homeSettings .card{max-height:85vh;overflow:auto}#homeSettings .btn{font-size:17px}
 /* SK Studio dynamic hub */
 #moreSettingsModal{position:fixed;inset:0;z-index:10000!important;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.97);padding:18px;pointer-events:auto}
 #moreSettingsModal.show{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
@@ -405,26 +405,30 @@ function resetModalLayers(){
  if(more){more.style.pointerEvents="";more.style.visibility="";more.style.opacity="";}
 }
 function openSettings(){
- // Close any other modal directly; never call skHide() here because
- // closeMoreSettings() may route back to openSettings() and recurse.
- const more=$("moreSettingsModal");
- if(more){
-  more.classList.remove("show");more.style.display="none";
-  more.setAttribute("aria-hidden","true");
-  more.style.pointerEvents="";more.style.visibility="";more.style.opacity="";
- }
- const legal=$("legalModal");
+ const home=document.getElementById("homeSettings");
+ const more=document.getElementById("moreSettingsModal");
+ const legal=document.getElementById("legalModal");
+ if(more){more.classList.remove("show");more.style.display="none";more.setAttribute("aria-hidden","true");}
  if(legal)legal.style.display="none";
- if($("pause").classList.contains("show"))closePause();
- resetModalLayers();
- const home=$("homeSettings");
- home.style.display="flex";home.classList.add("show");home.setAttribute("aria-hidden","false");
- $("homeSound").textContent="Sound: "+(AU.on?"On":"Off");
+ home.classList.add("show");
+ home.style.display="flex";
+ home.style.visibility="visible";
+ home.style.opacity="1";
+ home.style.pointerEvents="auto";
+ home.style.zIndex="50000";
+ home.setAttribute("aria-hidden","false");
+ const sound=document.getElementById("homeSound");
+ if(sound&&typeof AU!=="undefined")sound.textContent="Sound: "+(AU.on?"On":"Off");
 }
 function closeSettings(){
- const home=$("homeSettings");
- home.classList.remove("show");home.style.display="none";home.setAttribute("aria-hidden","true");
- home.style.pointerEvents="";resetModalLayers();
+ const home=document.getElementById("homeSettings");
+ home.classList.remove("show");
+ home.style.display="none";
+ home.style.visibility="";
+ home.style.opacity="";
+ home.style.pointerEvents="";
+ home.style.zIndex="";
+ home.setAttribute("aria-hidden","true");
 }
 function openMoreSettings(returnToSettings=true){
  moreSettingsReturnToSettings=!!returnToSettings;
@@ -1383,9 +1387,10 @@ $("watchAd").addEventListener("click",onWatchAd);
 $("giveUp").addEventListener("click",giveUp);
 $("gear").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openSettings()});
 $("homePlay").addEventListener("click",beginNewGame);$("homeContinue").addEventListener("click",continueSavedGame);
-$("homeGear").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openSettings()});
-$("homeSettingsClose").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeSettings()});
-$("homeMoreSettings").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMoreSettings(true)});$("homeSound").addEventListener("click",()=>{toggleSound();$("homeSound").textContent="Sound: "+(AU.on?"On":"Off")});
+$("homeGear").onclick=e=>{e.preventDefault();e.stopPropagation();openSettings()};
+$("homeSettingsClose").onclick=e=>{e.preventDefault();e.stopPropagation();closeSettings()};
+$("homeMoreSettings").onclick=e=>{e.preventDefault();e.stopPropagation();openMoreSettings(true)};
+$("homeSettings").onclick=e=>{if(e.target===$("homeSettings"))closeSettings()};$("homeSound").addEventListener("click",()=>{toggleSound();$("homeSound").textContent="Sound: "+(AU.on?"On":"Off")});
 $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start(true)});
 $("snd").addEventListener("click",toggleSound);
