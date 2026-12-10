@@ -1769,6 +1769,7 @@ window.BBGame={
 };
 const bbSafeStartup=(label,fn)=>{try{return fn()}catch(error){console.error("Startup step failed:",label,error);return null}};
 bbSafeStartup("build",build);
+bbSafeStartup("built-in settings",skRenderConfig);
 bbSafeStartup("banner",initBanner);
 bbSafeStartup("layout",layout);
 bbSafeStartup("settings config",()=>loadSKStudioConfig());
