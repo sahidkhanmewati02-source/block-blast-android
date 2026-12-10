@@ -1389,7 +1389,7 @@ const AU={ctx:null,on:true,mTimer:0,step:0,next:0,buf:{},voices:new Set(),speaki
 try{AU.on=localStorage.getItem("bb_snd")!=="0"}catch(e){}
 function bbCreateOscillator(c){
  if(AU.voices.size>=12){const oldest=AU.voices.values().next().value;if(oldest){AU.voices.delete(oldest);try{oldest.stop()}catch(e){}}}
- const o=bbCreateOscillator(c);AU.voices.add(o);o.onended=()=>{AU.voices.delete(o);try{o.disconnect()}catch(e){}};return o;
+ const o=c.createOscillator();AU.voices.add(o);o.onended=()=>{AU.voices.delete(o);try{o.disconnect()}catch(e){}};return o;
 }
 function bbDisconnectOnEnd(source,nodes=[]){source.onended=()=>{try{source.disconnect()}catch(e){}nodes.forEach(n=>{try{n.disconnect()}catch(e){}})}}
 function au(){
@@ -1421,7 +1421,7 @@ function loadSounds(){ // fetch + decode the optional audio files once
 }
 function playBuf(k,bus,loop){
   const b=AU.buf[k];if(!b)return null;
-  const s=AU.ctx.createBufferSource();s.buffer=b;s.loop=!!loop;s.connect(bus);s.start();return s;
+  const s=AU.ctx.createBufferSource();s.buffer=b;s.loop=!!loop;s.connect(bus);if(!loop)bbDisconnectOnEnd(s);s.start();return s;
 }
 function tone(f,t0,dur,type,vol,to,bus){
   const c=AU.ctx,o=bbCreateOscillator(c),g=c.createGain();
