@@ -851,9 +851,9 @@ function animateScore(to){ // RAF count-up stays bounded even for very large com
   const dur=Math.min(TIMING.scoreCountUpMax,Math.max(220,200+Math.log10(delta+1)*80));
   el.animate([{transform:"scale(1)"},{transform:"scale(1.12)",offset:.4},{transform:"scale(1)"}],{duration:260,easing:"ease-out"});
   updateScoreVisuals(to);
-  if(to<=from){shown=to;el.textContent=to.toLocaleString("en-US");return}
+  if(to<=from){shown=to;el.textContent=to;return}
   const step=t=>{const k=Math.min(1,(t-t0)/dur);shown=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));
-    el.textContent=shown.toLocaleString("en-US");if(k<1)scoreRaf=requestAnimationFrame(step)};
+    el.textContent=shown;if(k<1)scoreRaf=requestAnimationFrame(step)};
   scoreRaf=requestAnimationFrame(step);
 }
 function shake(){
