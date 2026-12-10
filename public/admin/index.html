@@ -14,14 +14,14 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const firebaseConfig={apiKey:"YOUR_FIREBASE_WEB_API_KEY",authDomain:"YOUR_FIREBASE_PROJECT_ID.firebaseapp.com",projectId:"YOUR_FIREBASE_PROJECT_ID",appId:"YOUR_FIREBASE_APP_ID"};
+const firebaseConfig={apiKey:"AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c",authDomain:"block-blast-control.firebaseapp.com",projectId:"block-blast-control",appId:"1:137655631889:web:3a6d603c14229232bf31b0"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const docs={privacy:"Privacy Policy",terms:"Terms of Service",about:"About Us",licenses:"Open Source Licenses"};
 const special={
  contact:{title:"Contact Us",fields:[["supportEmail","Support email","email"],["website","Website URL","url"]]},
  share:{title:"Share with Friends",fields:[["message","Share message","text"],["url","Share URL","url"]]},
- social:{title:"Social links",fields:[["tiktok","TikTok URL","url"],["discord","Discord URL","url"],["x","X URL","url"],["facebook","Facebook URL","url"],["youtube","YouTube URL","url"],["other","Other app/site URL","url"]]},
+ social:{title:"Social links",fields:[["discord","Discord URL","url"],["x","X URL","url"],["facebook","Facebook URL","url"],["youtube","YouTube URL","url"],["other","Other app/site URL","url"]]},
  app:{title:"App information",fields:[["name","App name","text"],["version","Version","text"],["developer","Developer","text"],["iconUrl","App icon URL","url"]]}
 };
 let active="privacy",currentUser=null;
