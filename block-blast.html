@@ -1309,12 +1309,6 @@ document.addEventListener("visibilitychange",()=>{
 function toggleSound(){
   AU.on=!AU.on;try{localStorage.setItem("bb_snd",AU.on?"1":"0")}catch(e){}
   $("snd").textContent="Sound: "+(AU.on?"On":"Off");
-$("openSKStudio").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMoreSettings(false)});
-$("skClose").onclick=e=>{e.preventDefault();e.stopPropagation();closeMoreSettings()};
-$("skPolicyBack").onclick=e=>{e.preventDefault();e.stopPropagation();$("legalModal").style.display="none";$("skMainView").style.display="block"};
-$("skPanel").addEventListener("click",e=>e.stopPropagation());
-$("moreSettingsModal").addEventListener("click",e=>{if(e.target===$("moreSettingsModal"))closeMoreSettings()});
-$("homeSettings").addEventListener("click",e=>{if(e.target===$("homeSettings"))closeSettings()});
   if(AU.on){au();startMusic()}else{stopMusic();try{speechSynthesis.cancel()}catch(e){}}
 }
 // ---- Settings (gear) ----
@@ -1406,8 +1400,13 @@ $("gear").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();op
 $("homePlay").addEventListener("click",beginNewGame);$("homeContinue").addEventListener("click",continueSavedGame);
 $("homeGear").onclick=e=>{e.preventDefault();e.stopPropagation();openSettings()};
 $("homeSettingsClose").onclick=e=>{e.preventDefault();e.stopPropagation();closeSettings()};
-$("homeMoreSettings").onclick=e=>{e.preventDefault();e.stopPropagation();openMoreSettings(true)};
-$("homeSettings").onclick=e=>{if(e.target===$("homeSettings"))closeSettings()};$("homeSound").addEventListener("click",()=>{toggleSound();$("homeSound").textContent="Sound: "+(AU.on?"On":"Off")});
+$("homeMoreSettings").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMoreSettings(true)});
+$("openSKStudio").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMoreSettings(false)});
+$("skClose").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeMoreSettings()});
+$("skPolicyBack").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("legalModal").style.display="none";$("skMainView").style.display="block"});
+$("skPanel").addEventListener("click",e=>e.stopPropagation());
+$("moreSettingsModal").addEventListener("click",e=>{if(e.target===$("moreSettingsModal"))closeMoreSettings()});
+$("homeSettings").addEventListener("click",e=>{if(e.target===$("homeSettings"))closeSettings()});$("homeSound").addEventListener("click",()=>{toggleSound();$("homeSound").textContent="Sound: "+(AU.on?"On":"Off")});
 $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start(true)});
 $("snd").addEventListener("click",toggleSound);
