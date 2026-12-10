@@ -1,11 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /content/{documentId} {
-      allow read: if true;
-      allow create, update, delete: if request.auth != null
+    function isSingleAdmin() {
+      return request.auth != null
         && request.auth.token.email == "sahidkhanmewati02@gmail.com"
         && request.auth.token.email_verified == true;
+    }
+    match /content/{documentId} {
+      allow read: if documentId in [
+        "privacy", "terms", "about", "licenses",
+        "contact", "share", "social", "app"
+      ];
+      allow create, update, delete: if isSingleAdmin();
+    }
+    // All other collections, including player data, are denied.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
