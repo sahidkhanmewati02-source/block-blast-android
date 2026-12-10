@@ -297,22 +297,9 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
   </div>
 </div>
 
-<script>
-// Surface unexpected startup/runtime failures during WebView debugging without blocking the game.
-window.addEventListener("error",e=>{
- try{
-  let box=document.getElementById("bbRuntimeError");
-  if(!box){box=document.createElement("div");box.id="bbRuntimeError";box.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:200000;background:#7a1717;color:#fff;padding:10px;border-radius:8px;font:12px/1.35 monospace;max-height:24vh;overflow:auto;white-space:pre-wrap";document.body.appendChild(box)}
-  box.textContent="Game error: "+String(e.message||e.error||"Unknown JavaScript error");
- }catch(_){}
-});
-window.addEventListener("unhandledrejection",e=>{
- try{
-  let box=document.getElementById("bbRuntimeError");
-  if(!box){box=document.createElement("div");box.id="bbRuntimeError";box.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:200000;background:#7a1717;color:#fff;padding:10px;border-radius:8px;font:12px/1.35 monospace;max-height:24vh;overflow:auto;white-space:pre-wrap";document.body.appendChild(box)}
-  box.textContent="Game async error: "+String(e.reason&&e.reason.message||e.reason||"Unknown async error");
- }catch(_){}
-});
+<script>const bbById = id => document.getElementById(id);
+
+// Production build: runtime errors are kept out of the player UI.
 /* ===== Tunable scoring and animation timings ===== */
 const SCORE={perCell:2,earlyLevels:[0,250,700,1400,2400,4000],stepAfter5:2000,stepAfter10:1100};
 const TIMING={clearDelay:300,blast:300,dropGlide:63,snapBack:154,popup:750,introRowStart:105,introRowStep:60,introBurstDelay:300,introFinishDelay:1050,scoreCountUpMax:580};
@@ -386,28 +373,28 @@ function bbOpenPlayStore(app){
 }
 function bbVisibleApps(){return BB_PROMOTED_APPS.filter(app=>app&&app.visible!==false&&app.name&&bbNormalizePlayLink(app.link)).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));}
 function bbRenderPromotedApps(){
- const apps=bbVisibleApps(),wrap=$("homePromoWrap"),button=$("homeMoreGames"),count=$("homeMoreGamesCount"),row=$("homePromoList");
+ const apps=bbVisibleApps(),wrap=bbById("homePromoWrap"),button=bbById("homeMoreGames"),count=bbById("homeMoreGamesCount"),row=bbById("homePromoList");
  if(!wrap||!button||!row)return;
  wrap.classList.toggle("show",apps.length>0);button.classList.toggle("show",apps.length>0);count.textContent=String(apps.length);row.replaceChildren();
  apps.forEach(app=>{const item=skNode("button","home-promo-item");item.type="button";item.setAttribute("aria-label","Open "+app.name+" in Google Play");bbAppendAppIcon(item,app,false);item.appendChild(skNode("span","home-promo-name",app.name));item.addEventListener("click",()=>bbOpenPlayStore(app));row.appendChild(item);});
- if($("moreGamesModal").classList.contains("show"))bbRenderMoreGames();
+ if(bbById("moreGamesModal").classList.contains("show"))bbRenderMoreGames();
 }
 function bbRenderMoreGames(){
- const host=$("moreGamesGrid");if(!host)return;host.replaceChildren();
+ const host=bbById("moreGamesGrid");if(!host)return;host.replaceChildren();
  bbVisibleApps().forEach(app=>{
   const card=skNode("article","more-game-card");bbAppendAppIcon(card,app,true);card.appendChild(skNode("h3","",app.name));card.appendChild(skNode("p","",app.description||"Discover this app on Google Play."));
   const install=skNode("button","more-game-install","Install");install.type="button";install.addEventListener("click",()=>bbOpenPlayStore(app));card.appendChild(install);host.appendChild(card);
  });
 }
 function bbOpenMoreGames(){
- bbRenderMoreGames();const modal=$("moreGamesModal");modal.classList.add("show");modal.setAttribute("aria-hidden","false");
+ bbRenderMoreGames();const modal=bbById("moreGamesModal");modal.classList.add("show");modal.setAttribute("aria-hidden","false");
 }
-function bbCloseMoreGames(){const modal=$("moreGamesModal");modal.classList.remove("show");modal.setAttribute("aria-hidden","true");}
+function bbCloseMoreGames(){const modal=bbById("moreGamesModal");modal.classList.remove("show");modal.setAttribute("aria-hidden","true");}
 window.bbHandleAndroidBack=function(){
- const games=$("moreGamesModal");if(games&&games.classList.contains("show")){bbCloseMoreGames();return true;}
- const settings=$("moreSettingsModal");if(settings&&settings.classList.contains("show")){closeMoreSettings();return true;}
- const homeSettings=$("homeSettings");if(homeSettings&&homeSettings.classList.contains("show")){closeSettings();return true;}
- const pause=$("pause");if(pause&&pause.classList.contains("show")){closePause();return true;}
+ const games=bbById("moreGamesModal");if(games&&games.classList.contains("show")){bbCloseMoreGames();return true;}
+ const settings=bbById("moreSettingsModal");if(settings&&settings.classList.contains("show")){closeMoreSettings();return true;}
+ const homeSettings=bbById("homeSettings");if(homeSettings&&homeSettings.classList.contains("show")){closeSettings();return true;}
+ const pause=bbById("pause");if(pause&&pause.classList.contains("show")){if(window.BBGame&&typeof window.BBGame.closePause==="function")window.BBGame.closePause();return true;}
  return false;
 };
 // All optional remote configuration/content must be bounded and non-blocking.
@@ -531,17 +518,17 @@ function skOpenPolicy(kind){
  const fallback=kind==="privacy"||kind==="terms"?skPolicyFallback(kind):kind==="rules"?[
   "SUPER BLOCK BLAST — GAME RULES","Presented by SK STUDIO","","1. Place the available blocks on the board.","2. Complete a full row or column to clear it and earn points.","3. Plan placements carefully; the game ends when no available piece fits.","4. Your current score, board and available pieces may be saved locally for Continue.","5. Play fairly. Do not modify the game or use unauthorised tools."
  ].join("\\n"):kind==="about"?"SUPER BLOCK BLAST is a block puzzle game presented by SK STUDIO. Play, clear rows and columns, beat your BEST SCORE and continue your saved match.":"For support, feedback or questions, use the official SK STUDIO contact or social links listed in More Settings.";
- $("skPolicyTitle").textContent=doc.title;
- $("skPolicyText").textContent=(typeof doc.text==="string"&&doc.text.trim())?doc.text:(candidate&&!url?candidate:fallback);
- $("skPolicyText").style.whiteSpace="pre-line";
- $("skMainView").style.display="none";$("legalModal").style.display="block";
+ bbById("skPolicyTitle").textContent=doc.title;
+ bbById("skPolicyText").textContent=(typeof doc.text==="string"&&doc.text.trim())?doc.text:(candidate&&!url?candidate:fallback);
+ bbById("skPolicyText").style.whiteSpace="pre-line";
+ bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
 }
 function skRenderConfig(){
  const c=SK_CONFIG||{};
- const promos=$("skPromoList"),links=$("skLinksList"),info=$("skInfoList");
+ const promos=bbById("skPromoList"),links=bbById("skLinksList"),info=bbById("skInfoList");
  [promos,links,info].forEach(el=>{if(el)el.replaceChildren()});
- $("skTitle").textContent="More Settings";
- $("skAbout").textContent="Version: 11.1.3";
+ bbById("skTitle").textContent="More Settings";
+ bbById("skAbout").textContent="Version: 11.1.3";
  const asArray=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
  const sorted=v=>asArray(v).filter(x=>x&&x.active!==false).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
  const addAction=(host,title,fn,badgeText)=>{
@@ -567,7 +554,7 @@ function skRenderConfig(){
 }
 let moreSettingsReturnToSettings=false;
 function resetModalLayers(){
- const home=$("homeSettings"),more=$("moreSettingsModal");
+ const home=bbById("homeSettings"),more=bbById("moreSettingsModal");
  if(home){home.style.pointerEvents="";home.style.visibility="";home.style.opacity="";}
  if(more){more.style.pointerEvents="";more.style.visibility="";more.style.opacity="";}
 }
@@ -585,7 +572,7 @@ function openSettings(){
  home.style.zIndex="50000";
  home.setAttribute("aria-hidden","false");
  const sound=document.getElementById("homeSound");
- if(sound&&typeof AU!=="undefined")sound.textContent="Sound: "+(AU.on?"On":"Off");
+ if(sound&&window.BBGame&&typeof window.BBGame.isSoundOn==="function")sound.textContent="Sound: "+(window.BBGame.isSoundOn()?"On":"Off");
 }
 function closeSettings(){
  const home=document.getElementById("homeSettings");
@@ -599,23 +586,23 @@ function closeSettings(){
 }
 function openMoreSettings(returnToSettings=true){
  moreSettingsReturnToSettings=!!returnToSettings;
- const modal=$("moreSettingsModal");
+ const modal=bbById("moreSettingsModal");
  // Show local built-in content immediately; remote config is never awaited here.
  closeSettings();
- $("skMainView").style.display="block";$("legalModal").style.display="none";
+ bbById("skMainView").style.display="block";bbById("legalModal").style.display="none";
  modal.classList.add("show");modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";modal.style.pointerEvents="auto";modal.style.zIndex="100000";
  modal.setAttribute("aria-hidden","false");
- try{skRenderConfig()}catch(err){console.error("More Settings render failed:",err);$("skAbout").textContent="Version: 11.1.3";$("skInfoList").textContent="Settings are temporarily unavailable. Built-in information is still available."}
+ try{skRenderConfig()}catch(err){console.error("More Settings render failed:",err);bbById("skAbout").textContent="Version: 11.1.3";bbById("skInfoList").textContent="Settings are temporarily unavailable. Built-in information is still available."}
 }
 function closeMoreSettings(){
- const modal=$("moreSettingsModal");
+ const modal=bbById("moreSettingsModal");
  modal.classList.remove("show");modal.style.display="none";modal.setAttribute("aria-hidden","true");
  modal.style.pointerEvents="";modal.style.visibility="";modal.style.opacity="";
  if(moreSettingsReturnToSettings)openSettings();
- else {closeSettings();const pause=$("pause");if(pause)pause.style.pointerEvents="";}
+ else {closeSettings();const pause=bbById("pause");if(pause)pause.style.pointerEvents="";}
 }
 function openLegalModal(type){
- $("legalModal").style.display="none";
+ bbById("legalModal").style.display="none";
  skOpenPolicy(type);
 }
 function skShow(){openMoreSettings(false)}
@@ -630,7 +617,7 @@ function skApplyAds(a){
  if(a.revive_fallback_ms!=null)AD_CONFIG.reviveFallbackMs=Math.max(1000,Math.min(15000,Number(a.revive_fallback_ms)||6000));
  AD_CONFIG.network=network;AD_CONFIG.bannerEnabled=a.banner_enabled!==false&&network!=="none";
  AD_CONFIG.reviveEnabled=a.revive_enabled!==false&&network!=="none";
- AD_CONFIG.interstitialEnabled=a.interstitial_enabled!==false&&network!=="none";initBanner();
+ AD_CONFIG.interstitialEnabled=a.interstitial_enabled!==false&&network!=="none";if(window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner();
 }
 function skApplyConfig(c){if(!c||typeof c!=="object")return;SK_CONFIG=c;if(c.ads_config)skApplyAds(c.ads_config);skRenderConfig()}
 async function loadSKStudioConfig(){
@@ -642,8 +629,8 @@ async function loadSKStudioConfig(){
  }catch(e){console.warn("SK Studio config offline; using cached/default settings.",e)}
 }
 window.SKAds={
- showBanner:()=>{if(AD_CONFIG.bannerEnabled!==false)initBanner()},
- showReviveAd:(onSuccess,onSkip)=>{if(AD_CONFIG.reviveEnabled===false){if(typeof onSkip==="function")onSkip();return}return triggerReviveAd(()=>{if(typeof onSuccess==="function")onSuccess()})},
+ showBanner:()=>{if(AD_CONFIG.bannerEnabled!==false&&window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner()},
+ showReviveAd:(onSuccess,onSkip)=>{if(AD_CONFIG.reviveEnabled===false||!window.BBGame||typeof window.BBGame.showReviveAd!=="function"){if(typeof onSkip==="function")onSkip();return}return window.BBGame.showReviveAd(()=>{if(typeof onSuccess==="function")onSuccess()})},
  showInterstitial:()=>{if(AD_CONFIG.interstitialEnabled===false)return false;if(AD_CONFIG.gameOverAdUrl){try{window.open(AD_CONFIG.gameOverAdUrl,"_blank","noopener,noreferrer");return true}catch(e){}}try{if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){window.PostScoreAdChannel.postMessage("showInterstitial");return true}}catch(e){}return false}
 };
 /* ===== SOUND CONFIG: optional real audio files (mp3/ogg/wav links or data: URLs). Empty = built-in synthesised sounds ===== */
@@ -1700,7 +1687,24 @@ document.addEventListener("touchmove",e=>{
 },{passive:false});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();if(!drag){renderTray()}},120)});
-build();initBanner();layout();loadSKStudioConfig();bbLoadPromotedApps();boot();
+// Explicit, guarded API for code outside this game IIFE. Keep game internals private.
+window.BBGame={
+ openPause:()=>{try{openPause()}catch(e){console.warn("Pause unavailable",e)}},
+ closePause:()=>{try{closePause()}catch(e){console.warn("Pause close unavailable",e)}},
+ toggleSound:()=>{try{toggleSound();return AU.on}catch(e){return false}},
+ isSoundOn:()=>!!AU.on,
+ save:()=>{try{save();return true}catch(e){return false}},
+ restart:()=>{try{start(true);return true}catch(e){return false}},
+ initBanner:()=>{try{initBanner()}catch(e){}},
+ showReviveAd:(onSuccess)=>{try{return triggerReviveAd(onSuccess)}catch(e){if(typeof onSuccess==="function")onSuccess();return false}}
+};
+const bbSafeStartup=(label,fn)=>{try{return fn()}catch(error){console.error("Startup step failed:",label,error);return null}};
+bbSafeStartup("build",build);
+bbSafeStartup("banner",initBanner);
+bbSafeStartup("layout",layout);
+bbSafeStartup("settings config",()=>loadSKStudioConfig());
+bbSafeStartup("promoted apps",bbLoadPromotedApps);
+bbSafeStartup("game boot",boot);
 })();
 </script>
 </body>
