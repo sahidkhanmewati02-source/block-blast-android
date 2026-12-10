@@ -526,7 +526,7 @@ function skRenderPolicyText(host,value){
 }
 function skIsVisible(key){const v=SK_CONFIG&&SK_CONFIG.visibility;return !v||v[key]!==false}
 let BB_APP_INFO=null;
-function skRenderVersion(){const about=bbById("skAbout");if(!about)return;if(BB_APP_INFO&&BB_APP_INFO.version)about.textContent="Version: "+BB_APP_INFO.version+" (build "+(BB_APP_INFO.build||"0")+")";else about.textContent=window.AppBridge?"":"Version: web"}
+function skRenderVersion(){const about=bbById("skAbout"),value=bbById("skVersionValue"),label=BB_APP_INFO&&BB_APP_INFO.version?BB_APP_INFO.version+" (build "+(BB_APP_INFO.build||"0")+")":(window.AppBridge?"Loading installed version…":"web");if(about)about.textContent="Version: "+label;if(value)value.textContent=label}
 window.bbSetAppInfo=function(info){BB_APP_INFO=info&&typeof info==="object"?info:null;skRenderVersion()};
 function skOpenExternal(url){const raw=String(url||"").trim(),safe=/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(raw)?raw:skSafeUrl(raw);if(!safe)return;try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"openUrl",url:safe}));return}}catch(e){}try{window.open(safe,"_blank","noopener,noreferrer")}catch(e){}}
 function skAddContactAction(host,label,url,kind){const row=skNode("div","sk-item"),left=skNode("div",""),title=skNode("b","",label),btn=skNode("button","btn ghost","Open");left.appendChild(title);btn.type="button";btn.addEventListener("click",()=>{if(kind==="email"){try{location.href=url}catch(e){}}else skOpenExternal(url)});row.append(left,btn);host.appendChild(row)}
@@ -574,12 +574,12 @@ function skRenderConfig(){
  skRenderPromotedAppsSettings();if(skIsVisible("showSocialLinks"))[...sorted(c.custom_links),...sorted(c.social_links)].forEach(item=>skAddLink(links,item));
  addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
  addAction(info,"Share with Friends",()=>skShareWithFriends());
- info.appendChild(skNode("h3","","OFFICIAL"));
  addAction(info,"Terms of Service",()=>openLegalModal("terms"));
  addAction(info,"Privacy Policy",()=>openLegalModal("privacy"));
  addAction(info,"About Us",()=>openLegalModal("about"));
  addAction(info,"Open Source Licenses",()=>openLegalModal("licenses"));
- const lh=bbById("skLinksHeading"),ih=bbById("skInfoHeading");if(lh)lh.hidden=links.children.length===0;if(ih)ih.hidden=info.children.length<=1;
+ const versionRow=skNode("div","sk-item"),versionLeft=skNode("div","");versionLeft.appendChild(skNode("b","","Version"));versionLeft.appendChild(skNode("small","","Installed app version"));const versionValue=skNode("span","","");versionValue.id="skVersionValue";versionRow.append(versionLeft,versionValue);info.appendChild(versionRow);skRenderVersion();
+ const lh=bbById("skLinksHeading"),ih=bbById("skInfoHeading");if(lh)lh.hidden=links.children.length===0;if(ih)ih.hidden=info.children.length===0;
 }
 let moreSettingsReturnToSettings=false;
 function resetModalLayers(){
