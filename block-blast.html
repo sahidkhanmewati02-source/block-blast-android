@@ -823,13 +823,13 @@ function dropIn(d){ // glide the piece into its cells, then place it
   d.el.classList.remove("lifted");d.el.classList.add("used");
   const step=cell+gap;
   const x=d.br.left+d.bw+pad+d.cc*step,y=d.br.top+d.bw+pad+d.cr*step;
-  ghostEl.style.transition="transform .09s ease-out";
+  ghostEl.style.transition="transform "+TIMING.dropGlide+"ms ease-out";
   ghostEl.style.transform=`translate3d(${x}px,${y}px,0)`;
   later(()=>{
     sfx('place');ghostEl.style.display="none";ghostEl.style.transition="";
     if(g!==gid)return;
     place(d.p,d.cr,d.cc);
-  },90);
+  },TIMING.dropGlide);
 }
 function onCancel(){
   if(!drag)return;endDrag();const d=drag;drag=null;clearPreview();snapBack(d);
@@ -837,11 +837,11 @@ function onCancel(){
 function snapBack(d){
   const r=d.el.getBoundingClientRect();
   snapEl=d.el;
-  ghostEl.style.transition="transform .22s cubic-bezier(.2,.8,.3,1)";
+  ghostEl.style.transition="transform "+TIMING.snapBack+"ms cubic-bezier(.2,.8,.3,1)";
   ghostEl.style.transform=`translate3d(${r.left+r.width/2-d.gw/2}px,${r.top+r.height/2-d.gh/2}px,0)`;
   const gw=ghostEl.firstChild; // shrink back to tray size while gliding home
-  if(gw){gw.style.transition="transform .22s ease-out";gw.style.transform=`scale(${(d.p.tile||tcell)/cell})`}
-  snapTimer=setTimeout(finishSnap,230);
+  if(gw){gw.style.transition="transform "+TIMING.snapBack+"ms ease-out";gw.style.transform=`scale(${(d.p.tile||tcell)/cell})`}
+  snapTimer=setTimeout(finishSnap,TIMING.snapBack+7);
 }
 
 // ---- Gameplay ----
@@ -851,9 +851,9 @@ function animateScore(to){ // RAF count-up stays bounded even for very large com
   const dur=Math.min(TIMING.scoreCountUpMax,Math.max(220,200+Math.log10(delta+1)*80));
   el.animate([{transform:"scale(1)"},{transform:"scale(1.12)",offset:.4},{transform:"scale(1)"}],{duration:260,easing:"ease-out"});
   updateScoreVisuals(to);
-  if(to<=from){shown=to;el.textContent=to;return}
+  if(to<=from){shown=to;el.textContent=to.toLocaleString("en-US");return}
   const step=t=>{const k=Math.min(1,(t-t0)/dur);shown=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));
-    el.textContent=shown;if(k<1)scoreRaf=requestAnimationFrame(step)};
+    el.textContent=shown.toLocaleString("en-US");if(k<1)scoreRaf=requestAnimationFrame(step)};
   scoreRaf=requestAnimationFrame(step);
 }
 function shake(){
@@ -920,7 +920,7 @@ function place(p,r0,c0){
       set.forEach(i=>{grid[Math.floor(i/N)][i%N]=null});
       save(); // persist the board after the completed line clear, before the next tray step
       paintBoard();next();
-    },520);
+    },TIMING.clearDelay);
   }else{
     gained=movePoints(p.shape.length,0,streak);
     if(previousStreak>1&&streak===0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,24)}
@@ -1141,7 +1141,7 @@ function intro(){
     if(g!==gid)return;
     for(let c=0;c<N;c++)grid[N-1-i][c]=STR[i%3];
     paintBoard();sfx("tick",i);
-  },150+i*85);
+  },TIMING.introRowStart+i*TIMING.introRowStep);
   later(()=>{
     if(g!==gid)return;
     const br=boardEl.getBoundingClientRect(),idx=[];
@@ -1154,8 +1154,8 @@ function intro(){
     grid=Array.from({length:N},()=>Array(N).fill(null));paintBoard();
     popText("Fresh Start!",br.left+br.width/2,br.top+br.height/2,42,"fresh");
     sfx("fresh");
-  },150+rowsN*85+420);
-  later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;introActive=false;startMusic();save()},150+rowsN*85+1500);
+  },TIMING.introRowStart+rowsN*TIMING.introRowStep+TIMING.introBurstDelay);
+  later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;introActive=false;startMusic();save()},TIMING.introRowStart+(rowsN-1)*TIMING.introRowStep+TIMING.introFinishDelay);
 }
 function showHome(saved){homeSaved=saved||null;loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();skRenderHomePromos()}
 function leaveHome(){document.body.classList.remove("home")}
