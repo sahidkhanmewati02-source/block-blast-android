@@ -651,12 +651,18 @@ function bbApplyAdminContent(docs){
 }
 async function loadAdminContent(){
  try{const cached=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(cached&&typeof cached==="object")bbApplyAdminContent(cached)}catch(e){}
- const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/content?pageSize=100&key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
- try{
-  const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("Firestore content read failed: "+response.status);
-  const data=await response.json(),docs={};(Array.isArray(data.documents)?data.documents:[]).forEach(doc=>{docs[String(doc.name||"").split("/").pop()]=bbDecodeContentDocument(doc)});
-  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(e){}bbApplyAdminContent(docs);
- }catch(e){console.warn("Admin content offline; cached/built-in text remains active.",e)}
+ const ids=["privacy","terms","about","licenses","contact","share","social","visibility"];
+ const docs={};
+ const results=await Promise.allSettled(ids.map(async id=>{
+  const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/content/"+id+"?key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
+  const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});
+  if(response.status===404){docs[id]={};return}
+  if(!response.ok)throw new Error("Firestore "+id+" read failed: "+response.status);
+  docs[id]=bbDecodeContentDocument(await response.json());
+ }));
+ const failed=results.some(x=>x.status==="rejected");
+ if(!failed){try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(e){}bbApplyAdminContent(docs)}
+ else console.warn("Some admin content documents were unavailable; cached/built-in text remains active.",results.filter(x=>x.status==="rejected"));
 }
 window.SKAds={
  showBanner:()=>{if(AD_CONFIG.bannerEnabled!==false&&window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner()},
