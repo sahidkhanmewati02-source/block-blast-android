@@ -298,6 +298,21 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 </div>
 
 <script>
+// Surface unexpected startup/runtime failures during WebView debugging without blocking the game.
+window.addEventListener("error",e=>{
+ try{
+  let box=document.getElementById("bbRuntimeError");
+  if(!box){box=document.createElement("div");box.id="bbRuntimeError";box.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:200000;background:#7a1717;color:#fff;padding:10px;border-radius:8px;font:12px/1.35 monospace;max-height:24vh;overflow:auto;white-space:pre-wrap";document.body.appendChild(box)}
+  box.textContent="Game error: "+String(e.message||e.error||"Unknown JavaScript error");
+ }catch(_){}
+});
+window.addEventListener("unhandledrejection",e=>{
+ try{
+  let box=document.getElementById("bbRuntimeError");
+  if(!box){box=document.createElement("div");box.id="bbRuntimeError";box.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:200000;background:#7a1717;color:#fff;padding:10px;border-radius:8px;font:12px/1.35 monospace;max-height:24vh;overflow:auto;white-space:pre-wrap";document.body.appendChild(box)}
+  box.textContent="Game async error: "+String(e.reason&&e.reason.message||e.reason||"Unknown async error");
+ }catch(_){}
+});
 /* ===== Tunable scoring and animation timings ===== */
 const SCORE={perCell:2,earlyLevels:[0,250,700,1400,2400,4000],stepAfter5:2000,stepAfter10:1100};
 const TIMING={clearDelay:300,blast:300,dropGlide:63,snapBack:154,popup:750,introRowStart:105,introRowStep:60,introBurstDelay:300,introFinishDelay:1050,scoreCountUpMax:580};
@@ -1429,10 +1444,10 @@ function loadSounds(){ // fetch + decode the optional audio files once
 }
 function playBuf(k,bus,loop){
   const b=AU.buf[k];if(!b)return null;
-  const s=AU.ctx.createBufferSource();s.buffer=b;s.loop=!!loop;s.connect(bus);if(!loop)bbDisconnectOnEnd(s);s.start();return s;
+  const s=AU.ctx.createBufferSource();s.buffer=b;s.loop=!!loop;s.connect(bus);bbDisconnectOnEnd(s);s.start();return s;
 }
 function tone(f,t0,dur,type,vol,to,bus){
-  const c=AU.ctx,o=bbCreateOscillator(c),g=c.createGain();
+  const c=AU.ctx,o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];
   o.type=type||"sine";o.frequency.setValueAtTime(f,t0);
   if(to)o.frequency.exponentialRampToValueAtTime(to,t0+dur);
   g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
@@ -1470,7 +1485,7 @@ function bell(f,t,dur,vol,bus){
 }
 // soft swelling sine note (used by the background music)
 function swell(f,t,dur,vol,bus){
-  const c=AU.ctx,o=bbCreateOscillator(c),g=c.createGain();o.type="sine";o.frequency.value=f;
+  const c=AU.ctx,o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sine";o.frequency.value=f;
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.linearRampToValueAtTime(vol*.7,t+dur*.7);g.gain.linearRampToValueAtTime(.0001,t+dur);
   o.connect(g);g.connect(bus||AU.sfx);o.start(t);o.stop(t+dur+.05);
 }
