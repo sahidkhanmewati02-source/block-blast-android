@@ -21,6 +21,8 @@ body{
 #bestBox b{font-size:20px;font-weight:800;color:#f6a623;line-height:1}
 #scoreBox{isolation:isolate;position:absolute;left:50%;top:38px;transform:translateX(-50%);text-align:center;line-height:1}
 #scoreBox b{display:block;font-size:46px;font-weight:700;color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.2)}
+#scoreBox b.score-long{font-size:38px}
+#scoreBox b.score-xlong{font-size:32px}
 #gear{position:absolute;right:12px;top:6px;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
 #gear svg{width:34px;height:34px;display:block;margin:auto;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
 #gear u{display:none}
@@ -51,7 +53,7 @@ body{
   border-color:var(--h) var(--l) var(--l) var(--h)}
 .c.p{background:var(--f);opacity:.55}
 /* line-clear: cells swell, show a thumbs-up in their own colour, then fade */
-.c.blast{animation:blast .52s ease-out forwards;z-index:2}
+.c.blast{animation:blast var(--blast-duration,300ms) ease-out forwards;z-index:2}
 .c.blast::after{content:"";position:absolute;inset:14%;background:var(--l);opacity:.9;pointer-events:none;
   -webkit-mask:var(--thumb) center/contain no-repeat;mask:var(--thumb) center/contain no-repeat}
 @keyframes blast{0%{transform:scale(1);opacity:1}30%{transform:scale(1.12);opacity:1}70%{transform:scale(1.1);opacity:1}100%{transform:scale(.6);opacity:0}}
@@ -76,7 +78,7 @@ body{
 /* ---------- fx ---------- */
 #fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:150}
 .pop{position:fixed;pointer-events:none;z-index:45;font-weight:900;font-size:28px;white-space:pre;line-height:1.1;font-style:italic;paint-order:stroke fill;-webkit-text-stroke:6px #b8435c;color:#fff4f6;
-  text-shadow:0 4px 0 rgba(120,30,50,.4);animation:pop 1s ease-out forwards;text-align:center;transform:translateX(-50%)}
+  text-shadow:0 4px 0 rgba(120,30,50,.4);animation:pop var(--popup-duration,750ms) ease-out forwards;text-align:center;transform:translateX(-50%)}
 .pop.perfect{color:#ff4d4d;-webkit-text-stroke:6px #fff;text-shadow:0 4px 0 #a01010}
 .pop.great{color:#fff;-webkit-text-stroke:5px #6e6e6e}
 .pop.unst{color:#9bd6ff;-webkit-text-stroke:6px #1f3f9a}
@@ -263,6 +265,25 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 </div>
 
 <script>
+/* ===== Tunable scoring and animation timings ===== */
+const SCORE={perCell:2,earlyLevels:[0,250,700,1400,2400,4000],stepAfter5:2000,stepAfter10:1100};
+const TIMING={clearDelay:300,blast:300,dropGlide:63,snapBack:154,popup:750,introRowStart:105,introRowStep:60,introBurstDelay:300,introFinishDelay:1050,scoreCountUpMax:580};
+document.documentElement.style.setProperty("--blast-duration",TIMING.blast+"ms");
+document.documentElement.style.setProperty("--popup-duration",TIMING.popup+"ms");
+function comboPoints(n){
+ n=Math.floor(Number(n)||0);if(n<=0)return 0;
+ if(n<=5)return SCORE.earlyLevels[n]||0;
+ if(n<=10)return SCORE.earlyLevels[5]+(n-5)*SCORE.stepAfter5;
+ return SCORE.earlyLevels[5]+5*SCORE.stepAfter5+(n-10)*SCORE.stepAfter10;
+}
+function movePoints(cellsInPiece,linesCleared,streak){
+ return Math.max(0,cellsInPiece|0)*SCORE.perCell+(linesCleared>0?comboPoints(streak)*linesCleared:0);
+}
+function advanceCombo(streak,miss,linesCleared){
+ if(linesCleared>0)return {streak:streak+1,miss:0};
+ if(streak>0){miss++;if(miss>=3)return {streak:0,miss:0};}
+ return {streak,miss};
+}
 /* ===== AD CONFIG: paste your links / snippets here ===== */
 const AD_CONFIG={
   reviveAdUrl:"",      // Direct Link opened when player taps "Watch Ad to Continue" (empty = no ad, revive after short delay)
@@ -575,13 +596,19 @@ function readSaved(){
     return d;
   }catch(e){return null}
 }
+function updateScoreVisuals(value){
+  const el=$("score"),dm=$("dia");
+  el.classList.toggle("score-long",value>=100000);
+  el.classList.toggle("score-xlong",value>=10000000);
+  dm.classList.toggle("on",value>=375);
+  dm.classList.toggle("t2",value>=1750);
+}
 function applySaved(d){ // call after start(false): put the saved game back exactly as it was
   grid=d.g.map(r=>r.map(i=>i<0?null:COLORS[i]));
   pieces=d.p.map(q=>{const p=makePiece(SHAPES[q.s]);p.color=COLORS[q.c];p.used=!!q.u;return p});
   score=d.sc;shown=score;streak=d.st|0;miss=d.ms|0;
   revivesRemaining=Math.max(0,Math.min(AD_CONFIG.maxRevives,d.rr|0));revivesUsed=d.ru|0;
-  $("score").textContent=score;
-  {const dm=$("dia");dm.classList.toggle("on",score>=75);dm.classList.toggle("t2",score>=350)}
+  $("score").textContent=score;updateScoreVisuals(score);
   if(score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
   $("best").textContent=best;
   paintBoard();
@@ -796,13 +823,13 @@ function dropIn(d){ // glide the piece into its cells, then place it
   d.el.classList.remove("lifted");d.el.classList.add("used");
   const step=cell+gap;
   const x=d.br.left+d.bw+pad+d.cc*step,y=d.br.top+d.bw+pad+d.cr*step;
-  ghostEl.style.transition="transform .09s ease-out";
+  ghostEl.style.transition="transform "+TIMING.dropGlide+"ms ease-out";
   ghostEl.style.transform=`translate3d(${x}px,${y}px,0)`;
   later(()=>{
     sfx('place');ghostEl.style.display="none";ghostEl.style.transition="";
     if(g!==gid)return;
     place(d.p,d.cr,d.cc);
-  },90);
+  },TIMING.dropGlide);
 }
 function onCancel(){
   if(!drag)return;endDrag();const d=drag;drag=null;clearPreview();snapBack(d);
@@ -810,18 +837,20 @@ function onCancel(){
 function snapBack(d){
   const r=d.el.getBoundingClientRect();
   snapEl=d.el;
-  ghostEl.style.transition="transform .22s cubic-bezier(.2,.8,.3,1)";
+  ghostEl.style.transition="transform "+TIMING.snapBack+"ms cubic-bezier(.2,.8,.3,1)";
   ghostEl.style.transform=`translate3d(${r.left+r.width/2-d.gw/2}px,${r.top+r.height/2-d.gh/2}px,0)`;
   const gw=ghostEl.firstChild; // shrink back to tray size while gliding home
-  if(gw){gw.style.transition="transform .22s ease-out";gw.style.transform=`scale(${(d.p.tile||tcell)/cell})`}
-  snapTimer=setTimeout(finishSnap,230);
+  if(gw){gw.style.transition="transform "+TIMING.snapBack+"ms ease-out";gw.style.transform=`scale(${(d.p.tile||tcell)/cell})`}
+  snapTimer=setTimeout(finishSnap,TIMING.snapBack+7);
 }
 
 // ---- Gameplay ----
-function animateScore(to){ // count-up + little bump on the big score (no forced reflow)
+function animateScore(to){ // RAF count-up stays bounded even for very large combo jumps
   cancelAnimationFrame(scoreRaf);
-  const el=$("score"),from=shown,t0=performance.now(),dur=Math.min(500,200+Math.abs(to-from)*3);
-  el.animate([{transform:"scale(1)"},{transform:"scale(1.18)",offset:.4},{transform:"scale(1)"}],{duration:260,easing:"ease-out"});
+  const el=$("score"),from=shown,t0=performance.now(),delta=Math.abs(to-from);
+  const dur=Math.min(TIMING.scoreCountUpMax,Math.max(220,200+Math.log10(delta+1)*80));
+  el.animate([{transform:"scale(1)"},{transform:"scale(1.12)",offset:.4},{transform:"scale(1)"}],{duration:260,easing:"ease-out"});
+  updateScoreVisuals(to);
   if(to<=from){shown=to;el.textContent=to;return}
   const step=t=>{const k=Math.min(1,(t-t0)/dur);shown=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));
     el.textContent=shown;if(k<1)scoreRaf=requestAnimationFrame(step)};
@@ -836,7 +865,6 @@ function glowBoard(){ // opacity-only flash of a pre-rendered glow layer
 }
 function setScore(v){
   score=v;animateScore(score);
-  {const d=$("dia");d.classList.toggle("on",score>=75);d.classList.toggle("t2",score>=350)}
   if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
   $("best").textContent=best;
   save(); // checkpoint current score, board and remaining pieces after every score change
@@ -849,16 +877,17 @@ function place(p,r0,c0){
   busy=true;
   for(const [r,c] of p.shape)grid[r0+r][c0+c]=p.color;
   p.used=true;
-  let gained=p.shape.length;
+  let gained=p.shape.length*SCORE.perCell;
   paintBoard();
   // find full lines
   const rows=[],cols=[];
   for(let r=0;r<N;r++)if(grid[r].every(v=>v))rows.push(r);
   for(let c=0;c<N;c++){let ok=true;for(let r=0;r<N;r++)if(!grid[r][c]){ok=false;break}if(ok)cols.push(c)}
   const lines=rows.length+cols.length;
-  const g=gid;
+  const g=gid,previousStreak=streak;
+  const comboState=advanceCombo(streak,miss,lines);
+  streak=comboState.streak;miss=comboState.miss;
   if(lines){
-    streak++;miss=0;               // every clear builds the combo and refills the 3-move window
     const set=new Set();
     rows.forEach(r=>{for(let c=0;c<N;c++)set.add(r*N+c)});
     cols.forEach(c=>{for(let r=0;r<N;r++)set.add(r*N+c)});
@@ -872,8 +901,7 @@ function place(p,r0,c0){
       const [x,y]=cellPos(i,br);
       burst(x,y,grid[Math.floor(i/N)][i%N][0],2);
     });
-    const lineBonus=lines*lines*10;
-    gained+=lineBonus*streak;      // combo multiplier: x1, x2, x3 ... the longer the combo, the bigger the score
+    gained=movePoints(p.shape.length,lines,streak);
     const word=(lines>=4||streak>=6)?"Unstoppable!":lines===3?"Excellent!":lines===2?"Great!":(allMono?"Perfect!":"Good!");
     const cls={"Unstoppable!":"unst","Excellent!":"exc","Great!":"great","Perfect!":"perfect","Good!":""}[word];
     const cx=br.left+br.width/2,cy=br.top+br.height/2;
@@ -892,16 +920,10 @@ function place(p,r0,c0){
       set.forEach(i=>{grid[Math.floor(i/N)][i%N]=null});
       save(); // persist the board after the completed line clear, before the next tray step
       paintBoard();next();
-    },520);
+    },TIMING.clearDelay);
   }else{
-    // no clear: the combo survives up to 3 placements in a row without a clear, then restarts from 0
-    if(streak>0){
-      miss++;
-      if(miss>=3){
-        const was=streak;streak=0;miss=0;
-        if(was>1){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,24)}
-      }
-    }
+    gained=movePoints(p.shape.length,0,streak);
+    if(previousStreak>1&&streak===0){const br=boardEl.getBoundingClientRect();popText("Combo lost",br.left+br.width/2,br.top+br.height/2,24)}
     setScore(score+gained);
     next();
   }
@@ -1105,7 +1127,7 @@ function start(withIntro){
   homeOpen=false;tool=null;tutorial=false;
   $("pause").classList.remove("show");
   loadBest();startBest=best;
-  score=0;shown=0;$("score").textContent="0";$("best").textContent=best;$("dia").classList.remove("on","t2");
+  score=0;shown=0;$("score").textContent="0";$("best").textContent=best;updateScoreVisuals(0);
   paintBoard();newTray();
   save(); // store the clean zero-score state before the optional intro animation
   if(withIntro)intro();else startMusic();
@@ -1119,7 +1141,7 @@ function intro(){
     if(g!==gid)return;
     for(let c=0;c<N;c++)grid[N-1-i][c]=STR[i%3];
     paintBoard();sfx("tick",i);
-  },150+i*85);
+  },TIMING.introRowStart+i*TIMING.introRowStep);
   later(()=>{
     if(g!==gid)return;
     const br=boardEl.getBoundingClientRect(),idx=[];
@@ -1132,8 +1154,8 @@ function intro(){
     grid=Array.from({length:N},()=>Array(N).fill(null));paintBoard();
     popText("Fresh Start!",br.left+br.width/2,br.top+br.height/2,42,"fresh");
     sfx("fresh");
-  },150+rowsN*85+420);
-  later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;introActive=false;startMusic();save()},150+rowsN*85+1500);
+  },TIMING.introRowStart+rowsN*TIMING.introRowStep+TIMING.introBurstDelay);
+  later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;introActive=false;startMusic();save()},TIMING.introRowStart+(rowsN-1)*TIMING.introRowStep+TIMING.introFinishDelay);
 }
 function showHome(saved){homeSaved=saved||null;loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();skRenderHomePromos()}
 function leaveHome(){document.body.classList.remove("home")}
