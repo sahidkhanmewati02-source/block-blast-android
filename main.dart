@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -102,6 +103,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           // Reserved placeholder for the optional post-score ad integration.
           debugPrint('PostScoreAdChannel: ${message.message}');
         },
+      );
+      await controller.addJavaScriptChannel(
+        'AppBridge',
+        onMessageReceived: (JavaScriptMessage message) =>
+            _handleBridgeMessage(message.message),
       );
       await controller.setBackgroundColor(const Color(0xFF323B78));
       await controller.loadFlutterAsset('assets/block-blast.html');
