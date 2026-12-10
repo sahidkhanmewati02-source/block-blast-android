@@ -217,11 +217,11 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 <div id="skStudio" aria-modal="true" role="dialog">
  <div class="sk-panel" id="skPanel">
   <div id="skMainView">
-   <h2 id="skTitle">SK Studio</h2>
+   <h2 id="skTitle">More Settings</h2>
    <p id="skAbout">Welcome to SK Studio.</p>
    <h3>Games & Promoted Apps</h3><div class="sk-list" id="skPromoList"></div>
    <h3>Useful Links</h3><div class="sk-list" id="skLinksList"></div>
-   <h3>Information</h3><div class="sk-list" id="skInfoList"></div>
+   <h3>Game Information & Legal</h3><div class="sk-list" id="skInfoList"></div>
    <button class="btn sk-close" id="skClose">Close</button>
   </div>
   <div id="skPolicyView" style="display:none">
@@ -368,29 +368,35 @@ function skPolicyFallback(kind){
  ].join("\\n");
 }
 function skOpenPolicy(kind){
- const c=SK_CONFIG||{},isPrivacy=kind==="privacy";
- const title=isPrivacy?"Privacy Policy":"Terms of Service";
- const raw=isPrivacy?(c.privacy_policy_url||c.privacy_policy):(c.terms_url||c.terms);
- const candidate=typeof raw==="string"?raw.trim():"";
- const url=skSafeUrl(candidate);
+ const c=SK_CONFIG||{};
+ const docs={
+  privacy:{title:"Privacy Policy",url:c.privacy_policy_url||c.privacy_policy,text:c.privacy_policy_text||c.privacy_policy_content},
+  terms:{title:"Terms of Service",url:c.terms_url||c.terms,text:c.terms_text||c.terms_content},
+  rules:{title:"Game Rules",url:c.game_rules_url,text:c.game_rules_text},
+  about:{title:"About SUPER BLOCK BLAST",url:c.about_url,text:c.about_text||c.about||c.description},
+  contact:{title:"Contact & Support",url:c.contact_url||c.contact,text:c.contact_text||"For support, feedback or questions about SUPER BLOCK BLAST, use the official SK STUDIO contact or social links listed in More Settings."}
+ };
+ const doc=docs[kind]||docs.privacy,candidate=typeof doc.url==="string"?doc.url.trim():"",url=skSafeUrl(candidate);
  if(url&&/^https?:\/\//i.test(candidate)){window.open(url,"_blank","noopener,noreferrer");return}
- const customText=isPrivacy?(c.privacy_policy_text||c.privacy_policy_content):(c.terms_text||c.terms_content);
- $("skPolicyTitle").textContent=title;
- $("skPolicyText").textContent=(typeof customText==="string"&&customText.trim())?customText:(candidate&&!url?candidate:skPolicyFallback(kind));$("skPolicyText").style.whiteSpace="pre-line";
+ const fallback=kind==="privacy"||kind==="terms"?skPolicyFallback(kind):kind==="rules"?[
+  "SUPER BLOCK BLAST — GAME RULES","Presented by SK STUDIO","","1. Place the available blocks on the board.","2. Complete a full row or column to clear it and earn points.","3. Plan placements carefully; the game ends when no available piece fits.","4. Your current score, board and available pieces may be saved locally for Continue.","5. Play fairly. Do not modify the game or use unauthorised tools."
+ ].join("\\n"):kind==="about"?"SUPER BLOCK BLAST is a block puzzle game presented by SK STUDIO. Play, clear rows and columns, beat your BEST SCORE and continue your saved match.":"For support, feedback or questions, use the official SK STUDIO contact or social links listed in More Settings.";
+ $("skPolicyTitle").textContent=doc.title;
+ $("skPolicyText").textContent=(typeof doc.text==="string"&&doc.text.trim())?doc.text:(candidate&&!url?candidate:fallback);
+ $("skPolicyText").style.whiteSpace="pre-line";
  $("skMainView").style.display="none";$("skPolicyView").style.display="block";
 }
 function skRenderConfig(){
- const c=SK_CONFIG||{};$("skTitle").textContent=c.studio_name||"SK Studio";$("skAbout").textContent=c.about||c.description||"Welcome to SK Studio.";
+ const c=SK_CONFIG||{};$("skTitle").textContent="More Settings";$("skAbout").textContent=c.about||c.description||"SUPER BLOCK BLAST by SK STUDIO — game settings, support and information.";
  const promos=$("skPromoList"),links=$("skLinksList"),info=$("skInfoList");promos.replaceChildren();links.replaceChildren();info.replaceChildren();
  const sorted=a=>(Array.isArray(a)?a:Object.values(a||{})).filter(Boolean).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
  sorted(c.promo_apps).forEach(x=>skAddLink(promos,x));
  sorted([...(Array.isArray(c.custom_links)?c.custom_links:Object.values(c.custom_links||{})),...(Array.isArray(c.social_links)?c.social_links:Object.values(c.social_links||{}))]).forEach(x=>skAddLink(links,x));
- const addPolicy=(title,kind)=>{const row=skNode("div","sk-item"),b=skNode("b","",title),a=skNode("button","btn ghost","Open");a.type="button";a.addEventListener("click",()=>skOpenPolicy(kind));row.append(b,a);info.appendChild(row)};
- addPolicy("Privacy Policy","privacy");addPolicy("Terms of Service","terms");
- [["Contact Us",c.contact_url||c.contact],["About Us",c.about_url]].forEach(([t,v])=>{if(v){const row=skNode("div","sk-item"),b=skNode("b","",t),a=skNode("a","","Open");const url=skSafeUrl(v);a.href=url||"#";if(url){a.target="_blank";a.rel="noopener noreferrer"}else a.addEventListener("click",e=>e.preventDefault());row.append(b,a);info.appendChild(row)}});
+ const addDoc=(title,kind)=>{const row=skNode("div","sk-item"),b=skNode("b","",title),a=skNode("button","btn ghost","Open");a.type="button";a.addEventListener("click",()=>skOpenPolicy(kind));row.append(b,a);info.appendChild(row)};
+ addDoc("Privacy Policy","privacy");addDoc("Terms of Service","terms");addDoc("Game Rules","rules");addDoc("About Game","about");addDoc("Contact & Support","contact");
  if(!promos.children.length)promos.appendChild(skNode("p","","No promoted games available."));
- if(!links.children.length)links.appendChild(skNode("p","","No custom links available."));
- const shareRow=skNode("div","sk-item"),shareText=skNode("b","","Share this game"),shareBtn=skNode("button","btn ghost","Share");shareBtn.type="button";shareBtn.addEventListener("click",async()=>{const data={title:"SUPER BLOCK BLAST - SK Studio",text:"Play SUPER BLOCK BLAST by SK Studio!",url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);shareBtn.textContent="Link Copied"}}catch(e){}});shareRow.append(shareText,shareBtn);info.appendChild(shareRow);
+ if(!links.children.length)links.appendChild(skNode("p","","No extra links configured yet. Add them in Firebase sk_studio_config."));
+ const shareRow=skNode("div","sk-item"),shareText=skNode("b","","Share SUPER BLOCK BLAST"),shareBtn=skNode("button","btn ghost","Share");shareBtn.type="button";shareBtn.addEventListener("click",async()=>{const data={title:"SUPER BLOCK BLAST - SK STUDIO",text:"Play SUPER BLOCK BLAST by SK STUDIO!",url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);shareBtn.textContent="Link Copied"}}catch(e){}});shareRow.append(shareText,shareBtn);info.appendChild(shareRow);
 }
 function skShow(){skRenderConfig();$("skMainView").style.display="block";$("skPolicyView").style.display="none";$("skStudio").classList.add("show")}
 function skHide(){$("skStudio").classList.remove("show")}
