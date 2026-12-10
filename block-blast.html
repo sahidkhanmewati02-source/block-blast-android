@@ -334,8 +334,9 @@ const SK_CONFIG_PATH="sk_studio_config";
 const SK_CACHE_KEY="sk_studio_config_cache";
 const BB_FIRESTORE_PROJECT_ID="block-blast-control";
 const BB_FIRESTORE_API_KEY="AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c";
-const BB_APPS_CACHE_KEY="bb_promoted_apps_cache_v2";
-try{localStorage.removeItem("bb_promoted_apps_cache");localStorage.removeItem("bb_promoted_apps_cache_v1")}catch(e){}
+const BB_APPS_CACHE_KEY="bb_promoted_apps_cache_v3";
+const BB_ADMIN_CONTENT_CACHE_KEY="bb_admin_content_cache_v1";
+try{["bb_promoted_apps_cache","bb_promoted_apps_cache_v1","bb_promoted_apps_cache_v2"].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let BB_PROMOTED_APPS=[];
 function bbFirestoreValue(value){
  if(!value||typeof value!=="object")return null;
@@ -512,7 +513,7 @@ function skIsVisible(key){const v=SK_CONFIG&&SK_CONFIG.visibility;return !v||v[k
 let BB_APP_INFO=null;
 function skRenderVersion(){const about=bbById("skAbout");if(!about)return;if(BB_APP_INFO&&BB_APP_INFO.version)about.textContent="Version: "+BB_APP_INFO.version+" (build "+(BB_APP_INFO.build||"0")+")";else about.textContent=window.AppBridge?"":"Version: web"}
 window.bbSetAppInfo=function(info){BB_APP_INFO=info&&typeof info==="object"?info:null;skRenderVersion()};
-function skOpenExternal(url){const safe=skSafeUrl(url);if(!safe)return;try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"openUrl",url:safe}));return}}catch(e){}try{window.open(safe,"_blank","noopener,noreferrer")}catch(e){}}
+function skOpenExternal(url){const raw=String(url||"").trim(),safe=/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(raw)?raw:skSafeUrl(raw);if(!safe)return;try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"openUrl",url:safe}));return}}catch(e){}try{window.open(safe,"_blank","noopener,noreferrer")}catch(e){}}
 function skAddContactAction(host,label,url,kind){const row=skNode("div","sk-item"),left=skNode("div",""),title=skNode("b","",label),btn=skNode("button","btn ghost","Open");left.appendChild(title);btn.type="button";btn.addEventListener("click",()=>{if(kind==="email"){try{location.href=url}catch(e){}}else skOpenExternal(url)});row.append(left,btn);host.appendChild(row)}
 function skOpenContact(){
  const c=SK_CONFIG.contact||{},social=SK_CONFIG.social||{},links=[];
@@ -604,7 +605,7 @@ function openMoreSettings(returnToSettings=true){
  bbById("skMainView").style.display="block";bbById("legalModal").style.display="none";
  modal.classList.add("show");modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";modal.style.pointerEvents="auto";modal.style.zIndex="100000";
  modal.setAttribute("aria-hidden","false");
- try{skRenderConfig()}catch(err){console.error("More Settings render failed:",err);bbById("skAbout").textContent="Version: 11.1.3";bbById("skInfoList").textContent="Settings are temporarily unavailable. Built-in information is still available."}
+ try{skRenderConfig()}catch(err){console.error("More Settings render failed:",err);bbById("skAbout").textContent="";bbById("skInfoList").textContent="Settings are temporarily unavailable. Built-in information is still available."}
 }
 function closeMoreSettings(){
  const modal=bbById("moreSettingsModal");
@@ -639,6 +640,23 @@ async function loadSKStudioConfig(){
   const response=await bbFetchWithTimeout(url+"?ts="+Date.now(),{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("Firebase HTTP "+response.status);
   const data=await response.json();if(data&&typeof data==="object"){try{localStorage.setItem(SK_CACHE_KEY,JSON.stringify(data))}catch(e){}skApplyConfig(data)}
  }catch(e){console.warn("SK Studio config offline; using cached/default settings.",e)}
+}
+function bbDecodeContentDocument(doc){
+ const fields=doc&&doc.fields||{},out={};Object.keys(fields).forEach(k=>{out[k]=bbFirestoreValue(fields[k])});return out;
+}
+function bbApplyAdminContent(docs){
+ const get=id=>docs&&docs[id]||{},privacy=get("privacy"),terms=get("terms"),about=get("about"),licenses=get("licenses");
+ SK_CONFIG={...SK_CONFIG,privacy_policy_text:privacy.body||privacy.text||"",terms_text:terms.body||terms.text||"",about_text:about.body||about.text||"",licenses_text:licenses.body||licenses.text||"",contact:get("contact"),share:get("share"),social:get("social"),visibility:get("visibility")};
+ skRenderConfig();
+}
+async function loadAdminContent(){
+ try{const cached=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(cached&&typeof cached==="object")bbApplyAdminContent(cached)}catch(e){}
+ const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/content?pageSize=100&key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
+ try{
+  const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("Firestore content read failed: "+response.status);
+  const data=await response.json(),docs={};(Array.isArray(data.documents)?data.documents:[]).forEach(doc=>{docs[String(doc.name||"").split("/").pop()]=bbDecodeContentDocument(doc)});
+  try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(e){}bbApplyAdminContent(docs);
+ }catch(e){console.warn("Admin content offline; cached/built-in text remains active.",e)}
 }
 window.SKAds={
  showBanner:()=>{if(AD_CONFIG.bannerEnabled!==false&&window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner()},
@@ -1392,7 +1410,8 @@ function boot(){
   const sp=$("splash");if(sp){sp.classList.add("fade");setTimeout(()=>{if(sp.parentNode)sp.remove()},500)}
   showHome(saved);
  };
- window.bbPageLoaded=function(){if(!splashHidden)setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},2000)};
+ let splashTimerStarted=false;
+ window.bbPageLoaded=function(){if(splashHidden||splashTimerStarted)return;splashTimerStarted=true;setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},2000)};
  window.bbPageLoaded();
  setTimeout(()=>{if(typeof window.bbHideSplash==="function")window.bbHideSplash()},3000);
 }
@@ -1716,6 +1735,7 @@ bbSafeStartup("build",build);
 bbSafeStartup("banner",initBanner);
 bbSafeStartup("layout",layout);
 bbSafeStartup("settings config",()=>loadSKStudioConfig());
+bbSafeStartup("admin content",()=>loadAdminContent());
 bbSafeStartup("promoted apps",bbLoadPromotedApps);
 bbSafeStartup("game boot",boot);
 })();
