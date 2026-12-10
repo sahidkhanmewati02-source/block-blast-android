@@ -410,8 +410,16 @@ function save(){
     // The splash intro uses temporary animation rows, so keep its clean start snapshot.
     if(over||tutorial||introActive||document.body.classList.contains("home"))return;
     if(!Array.isArray(grid)||grid.length!==N||!Array.isArray(pieces)||pieces.length!==3||!Number.isFinite(score))return;
+    // If the app closes during the short line-clear animation, persist the
+    // logically completed board (lines removed), not the temporary flash frame.
+    const snapshot=grid.map(r=>r.slice());
+    const fullRows=[],fullCols=[];
+    for(let r=0;r<N;r++)if(snapshot[r].every(Boolean))fullRows.push(r);
+    for(let col=0;col<N;col++)if(snapshot.every(row=>!!row[col]))fullCols.push(col);
+    fullRows.forEach(r=>{for(let col=0;col<N;col++)snapshot[r][col]=null});
+    fullCols.forEach(col=>{for(let r=0;r<N;r++)snapshot[r][col]=null});
     const idx=v=>v?COLORS.indexOf(v):-1;
-    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,g:grid.map(r=>r.map(idx)),
+    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,g:snapshot.map(r=>r.map(idx)),
       p:pieces.map(p=>({s:SHAPES.indexOf(p.shape),c:COLORS.indexOf(p.color),u:p.used?1:0})),
       sc:score,st:streak,ms:miss,rr:revivesRemaining,ru:revivesUsed}));
   }catch(e){}
