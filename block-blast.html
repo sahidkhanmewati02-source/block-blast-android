@@ -374,7 +374,7 @@ function skOpenPolicy(kind){
   terms:{title:"Terms of Service",url:c.terms_url||c.terms,text:c.terms_text||c.terms_content},
   rules:{title:"Game Rules",url:c.game_rules_url,text:c.game_rules_text},
   about:{title:"About SUPER BLOCK BLAST",url:c.about_url,text:c.about_text||c.about||c.description},
-  contact:{title:"Contact & Support",url:c.contact_url||c.contact,text:c.contact_text||"For support, feedback or questions about SUPER BLOCK BLAST, use the official SK STUDIO contact or social links listed in More Settings."}
+  contact:{title:"Contact Us",url:c.contact_url||c.contact,text:c.contact_text||"For support, feedback or questions about SUPER BLOCK BLAST, use the official SK STUDIO contact or social links listed in More Settings."},licenses:{title:"Open Source Licenses",url:c.licenses_url,text:c.licenses_text||"This game may use open-source software components. Their respective licenses and notices apply. The Flutter WebView app and game components retain their original third-party license terms."}
  };
  const doc=docs[kind]||docs.privacy,candidate=typeof doc.url==="string"?doc.url.trim():"",url=skSafeUrl(candidate);
  if(url&&/^https?:\/\//i.test(candidate)){window.open(url,"_blank","noopener,noreferrer");return}
@@ -387,16 +387,32 @@ function skOpenPolicy(kind){
  $("skMainView").style.display="none";$("legalModal").style.display="block";
 }
 function skRenderConfig(){
- const c=SK_CONFIG||{};$("skTitle").textContent="More Settings";$("skAbout").textContent=c.about||c.description||"SUPER BLOCK BLAST by SK STUDIO — game settings, support and information.";
- const promos=$("skPromoList"),links=$("skLinksList"),info=$("skInfoList");promos.replaceChildren();links.replaceChildren();info.replaceChildren();
- const sorted=a=>(Array.isArray(a)?a:Object.values(a||{})).filter(Boolean).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
- sorted(c.promo_apps).forEach(x=>skAddLink(promos,x));
- sorted([...(Array.isArray(c.custom_links)?c.custom_links:Object.values(c.custom_links||{})),...(Array.isArray(c.social_links)?c.social_links:Object.values(c.social_links||{}))]).forEach(x=>skAddLink(links,x));
- const addDoc=(title,kind)=>{const row=skNode("div","sk-item"),b=skNode("b","",title),a=skNode("button","btn ghost","Open");a.type="button";a.addEventListener("click",()=>openLegalModal(kind));row.append(b,a);info.appendChild(row)};
- addDoc("Privacy Policy","privacy");addDoc("Terms of Service","terms");addDoc("Game Rules","rules");addDoc("About Game","about");addDoc("Contact & Support","contact");
- if(!promos.children.length)promos.appendChild(skNode("p","","No promoted games available."));
- if(!links.children.length)links.appendChild(skNode("p","","No extra links configured yet. Add them in Firebase sk_studio_config."));
- const shareRow=skNode("div","sk-item"),shareText=skNode("b","","Share SUPER BLOCK BLAST"),shareBtn=skNode("button","btn ghost","Share");shareBtn.type="button";shareBtn.addEventListener("click",async()=>{const data={title:"SUPER BLOCK BLAST - SK STUDIO",text:"Play SUPER BLOCK BLAST by SK STUDIO!",url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);shareBtn.textContent="Link Copied"}}catch(e){}});shareRow.append(shareText,shareBtn);info.appendChild(shareRow);
+ const c=SK_CONFIG||{};
+ const promos=$("skPromoList"),links=$("skLinksList"),info=$("skInfoList");
+ [promos,links,info].forEach(el=>{if(el)el.replaceChildren()});
+ $("skTitle").textContent="More Settings";
+ $("skAbout").textContent="Version: 11.1.3";
+ const asArray=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
+ const sorted=v=>asArray(v).filter(x=>x&&x.active!==false).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
+ const addAction=(host,title,fn,badgeText)=>{
+  const row=skNode("div","sk-item"),left=skNode("div",""),b=skNode("b","",title),btn=skNode("button","btn ghost","Open");
+  if(badgeText)b.appendChild(skNode("span","sk-badge",badgeText));
+  left.appendChild(b);btn.type="button";btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{fn()}catch(err){console.error("More Settings action failed:",err)}});
+  row.append(left,btn);host.appendChild(row);
+ };
+ const addConfigLinks=(host,items)=>items.forEach(x=>skAddLink(host,x));
+ addConfigLinks(promos,sorted(c.promo_apps));
+ if(!promos.children.length){
+  ["Block Blast Lite","Rotate Rings"].forEach(name=>addAction(promos,name,()=>{const match=sorted(c.promo_apps).find(x=>(x.title||x.name)===name);const url=skSafeUrl(match&&(match.url||match.link||match.web_url));if(url)window.open(url,"_blank","noopener,noreferrer")}));
+ }
+ addConfigLinks(links,[...sorted(c.custom_links),...sorted(c.social_links)]);
+ if(!links.children.length)addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
+ addAction(info,"Share with Friends",async()=>{const data={title:"SUPER BLOCK BLAST - SK STUDIO",text:"Play SUPER BLOCK BLAST by SK STUDIO!",url:location.href};if(navigator.share)await navigator.share(data);else if(navigator.clipboard)await navigator.clipboard.writeText(data.url)});
+ info.appendChild(skNode("h3","","OFFICIAL"));
+ addAction(info,"Terms of Service",()=>openLegalModal("terms"));
+ addAction(info,"Privacy Policy",()=>openLegalModal("privacy"));
+ addAction(info,"About Us",()=>openLegalModal("about"));
+ addAction(info,"Open Source Licenses",()=>openLegalModal("licenses"));
 }
 let moreSettingsReturnToSettings=false;
 function resetModalLayers(){
@@ -433,11 +449,12 @@ function closeSettings(){
 function openMoreSettings(returnToSettings=true){
  moreSettingsReturnToSettings=!!returnToSettings;
  closeSettings();
- skRenderConfig();
- $("skMainView").style.display="block";$("legalModal").style.display="none";
  const modal=$("moreSettingsModal");
- modal.classList.add("show");modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";modal.style.pointerEvents="auto";
+ $("skMainView").style.display="block";$("legalModal").style.display="none";
+ modal.classList.add("show");modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";modal.style.pointerEvents="auto";modal.style.zIndex="100000";
  modal.setAttribute("aria-hidden","false");
+ // Render only after the overlay is visible; a config/render error must never hide the screen.
+ try{skRenderConfig()}catch(err){console.error("More Settings render failed:",err);$("skAbout").textContent="Version: 11.1.3";$("skInfoList").textContent="Settings are temporarily unavailable. Please try again."}
 }
 function closeMoreSettings(){
  const modal=$("moreSettingsModal");
