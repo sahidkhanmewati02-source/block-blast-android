@@ -146,7 +146,7 @@ body{
 #splash .crownS{width:92px;height:74px;animation:bob 1.6s ease-in-out infinite}
 #splash .crownS svg{width:100%;height:100%;display:block}
 @keyframes bob{50%{transform:translateY(-6px)}}
-.logo{margin-top:6px;font-size:clamp(46px,15vw,70px);font-weight:900;line-height:.95;letter-spacing:1px;text-align:center;text-shadow:0 5px 0 rgba(0,0,0,.28)}
+.logo{margin-top:6px;font-size:clamp(34px,10.5vw,52px);font-weight:900;line-height:.98;letter-spacing:1px;text-align:center;text-shadow:0 5px 0 rgba(0,0,0,.28);white-space:nowrap}
 .logo span{display:inline-block}
 .sub{margin-top:10px;padding:4px 18px;font-size:17px;font-weight:900;letter-spacing:3px;color:#ffe08a;background:rgba(0,0,0,.22);border-radius:999px}
 .loader{margin-top:46px;display:grid;grid-template-columns:repeat(3,22px);grid-template-rows:repeat(2,22px);gap:3px}
@@ -236,7 +236,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 <div id="hand"></div>
 <div id="splash" class="show">
   <div class="crownS" data-crown></div>
-  <div class="logo"><div><span style="color:#ff5a5a">B</span><span style="color:#ffb400">L</span><span style="color:#4cd964">O</span><span style="color:#35c8ff">C</span><span style="color:#c58bff">K</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div>
+  <div class="logo"><div><span style="color:#ff5a5a">S</span><span style="color:#ffb400">U</span><span style="color:#4cd964">P</span><span style="color:#35c8ff">E</span><span style="color:#c58bff">R</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">O</span><span style="color:#ffb400">C</span><span style="color:#ff5a5a">K</span><span style="color:#ffb400"> </span><span style="color:#4cd964">B</span><span style="color:#35c8ff">L</span><span style="color:#c58bff">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div>
   <div class="sub">PRESENTS BY SK STUDIO</div>
   <div class="loader"><i></i><i></i><i></i><i></i></div>
   <div id="tap">TAP TO START</div>
@@ -403,9 +403,13 @@ function bestKey(){return "bb_best"}
 function loadBest(){best=0;try{best=parseInt(localStorage.getItem(bestKey())||"0",10)||0}catch(e){}}
 // ---- Saved game: board, tray, score and combo survive closing / re-opening the app ----
 const SAVE_KEY="bb_state";
+let introActive=false;
 function save(){
   try{
-    if(over||tutorial){localStorage.removeItem(SAVE_KEY);return}
+    // Do not overwrite a saved match while the Home Screen is showing.
+    // The splash intro uses temporary animation rows, so keep its clean start snapshot.
+    if(over||tutorial||introActive||document.body.classList.contains("home"))return;
+    if(!Array.isArray(grid)||grid.length!==N||!Array.isArray(pieces)||pieces.length!==3||!Number.isFinite(score))return;
     const idx=v=>v?COLORS.indexOf(v):-1;
     localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,g:grid.map(r=>r.map(idx)),
       p:pieces.map(p=>({s:SHAPES.indexOf(p.shape),c:COLORS.indexOf(p.color),u:p.used?1:0})),
@@ -429,10 +433,12 @@ function applySaved(d){ // call after start(false): put the saved game back exac
   revivesRemaining=Math.max(0,Math.min(AD_CONFIG.maxRevives,d.rr|0));revivesUsed=d.ru|0;
   $("score").textContent=score;
   {const dm=$("dia");dm.classList.toggle("on",score>=75);dm.classList.toggle("t2",score>=350)}
-  if(score>best){best=score;$("best").textContent=best}
+  if(score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
+  $("best").textContent=best;
   paintBoard();
   if(pieces.every(p=>p.used))newTray();else renderTray();
   busy=false;
+  save(); // persist the restored tray (including a newly generated tray if all 3 were used)
   const rem=pieces.filter(p=>!p.used);
   if(rem.length&&!rem.some(fitsAnywhere))noMoves();
   return true;
@@ -684,6 +690,7 @@ function setScore(v){
   {const d=$("dia");d.classList.toggle("on",score>=75);d.classList.toggle("t2",score>=350)}
   if(!tutorial&&score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
   $("best").textContent=best;
+  save(); // checkpoint current score, board and remaining pieces after every score change
 }
 function cellPos(i,br){ // centre of a board cell from one cached board rect
   const step=cell+gap,bw=boardEl.clientLeft;
@@ -734,6 +741,7 @@ function place(p,r0,c0){
     later(()=>{
       if(g!==gid)return; // game was restarted during the blast
       set.forEach(i=>{grid[Math.floor(i/N)][i%N]=null});
+      save(); // persist the board after the completed line clear, before the next tray step
       paintBoard();next();
     },520);
   }else{
@@ -939,6 +947,7 @@ function resetFx(){
 function start(withIntro){
   endDrag();drag=null;gid++;resetFx();finishSnap();
   try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+  introActive=false;
   grid=Array.from({length:N},()=>Array(N).fill(null));
   streak=0;miss=0;over=false;busy=false;
   revivesRemaining=AD_CONFIG.maxRevives;revivesUsed=0;adPending=false;reviveOpen=false;adToken++;
@@ -949,13 +958,14 @@ function start(withIntro){
   loadBest();startBest=best;
   score=0;shown=0;$("score").textContent="0";$("best").textContent=best;$("dia").classList.remove("on","t2");
   paintBoard();newTray();
+  save(); // store the clean zero-score state before the optional intro animation
   if(withIntro)intro();else startMusic();
 }
 
 // ---- "Fresh Start!" intro: striped rows stack up, burst into falling cubes, then the board is clear ----
 function intro(){
   const g=gid,rowsN=7,STR=[COLORS[1],COLORS[0],COLORS[2]];
-  busy=true;trayEl.style.visibility="hidden";
+  introActive=true;busy=true;trayEl.style.visibility="hidden";
   for(let i=0;i<rowsN;i++)later(()=>{
     if(g!==gid)return;
     for(let c=0;c<N;c++)grid[N-1-i][c]=STR[i%3];
@@ -974,7 +984,7 @@ function intro(){
     popText("Fresh Start!",br.left+br.width/2,br.top+br.height/2,42,"fresh");
     sfx("fresh");
   },150+rowsN*85+420);
-  later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;startMusic();save()},150+rowsN*85+1500);
+  later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;introActive=false;startMusic();save()},150+rowsN*85+1500);
 }
 function showHome(saved){homeSaved=saved||null;loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();skRenderHomePromos()}
 function leaveHome(){document.body.classList.remove("home")}
@@ -990,8 +1000,8 @@ function boot(){
     window.addEventListener("pointerdown",once);
   },2200);
 }
-window.addEventListener("pagehide",()=>{if(!busy)save()});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&!busy)save()});
+window.addEventListener("pagehide",()=>save());
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 // ---- Sound: everything is synthesised with WebAudio (no files); voice lines use the browser's speech engine ----
 const AU={ctx:null,on:true,mTimer:0,step:0,next:0,buf:{}};
 try{AU.on=localStorage.getItem("bb_snd")!=="0"}catch(e){}
