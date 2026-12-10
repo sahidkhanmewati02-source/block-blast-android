@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Block Blast</title>
+<title>SUPER BLOCK BLAST</title>
 <style>
 *{-webkit-touch-callout:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
@@ -167,7 +167,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 #homeGear{width:46px;height:46px;border:0;border-radius:50%;background:#17264d88;display:grid;place-items:center}#homeGear svg{width:31px;height:31px}
 .home-main{display:flex;flex:1;min-height:0;width:100%;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:10px 0}
 .home-crown{width:112px;height:88px;margin-bottom:8px}.home-crown svg{width:100%;height:100%;filter:drop-shadow(0 5px 6px #0005)}
-.home-title{font-size:clamp(42px,12vw,62px);font-weight:1000;line-height:.95;letter-spacing:1px;text-shadow:0 5px 0 #24365d}.home-title span{color:#ffd34d}.home-brand{margin-top:12px;font-size:16px;font-weight:900;letter-spacing:3px;color:#ffe08a}.home-record{margin-top:12px;color:#fff;font-size:15px;font-weight:800}
+.home-title{font-size:clamp(36px,10vw,54px);font-weight:1000;line-height:.95;letter-spacing:1px;text-shadow:0 5px 0 #24365d}.home-title span{color:#ffd34d}.home-brand{margin-top:12px;font-size:16px;font-weight:900;letter-spacing:3px;color:#ffe08a}.home-record{margin-top:12px;color:#fff;font-size:15px;font-weight:800}
 .home-actions{width:min(78vw,300px);display:grid;gap:10px;margin-top:22px}.home-action{height:54px;border:0;border-radius:12px;font-family:inherit;font-size:20px;font-weight:900;color:#fff;background:linear-gradient(180deg,#7bd93f,#55bb2c);box-shadow:0 5px 0 #327a1b,0 8px 14px #0004}.home-action.secondary{background:linear-gradient(180deg,#ffc94a,#f09a22);box-shadow:0 5px 0 #a65e13,0 8px 14px #0004}.home-action:active{transform:translateY(3px)}
 .home-promo-wrap{width:100%;max-width:560px;flex:none}.home-promo-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;color:#fff;font-size:13px;font-weight:900;letter-spacing:1.2px}
 #homePromoList{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scrollbar-width:none;touch-action:pan-x}#homePromoList::-webkit-scrollbar{display:none}
@@ -201,7 +201,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 </div>
 <div id="homeScreen" aria-label="Game Home Screen">
  <div class="home-top"><div class="home-best"><span data-crown></span><span>BEST <b id="homeBest">0</b></span></div><button id="homeGear" aria-label="Settings"><span data-gear></span></button></div>
- <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">BLOCK<br><span>BLAST</span></div><div class="home-brand">SK STUDIO PRESENTS</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
+ <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">SUPER<br><span>BLOCK BLAST</span></div><div class="home-brand">SK STUDIO PRESENTS</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
  <div class="home-actions"><button class="home-action" id="homePlay">▶ &nbsp; PLAY</button><button class="home-action secondary" id="homeContinue" style="display:none">↻ &nbsp; CONTINUE</button></div></div>
  <div class="home-promo-wrap"><div class="home-promo-heading"><span>MORE GAMES & APPS</span><span>SWIPE ›</span></div><div id="homePromoList"></div></div>
 </div>
@@ -297,7 +297,7 @@ function skRenderConfig(){
  [["Privacy Policy",c.privacy_policy_url||c.privacy_policy],["Terms & Conditions",c.terms_url||c.terms],["Contact",c.contact_url||c.contact],["About",c.about_url]].forEach(([t,v])=>{if(v){const row=skNode("div","sk-item"),b=skNode("b","",t),a=skNode("a","","Open");a.href=skSafeUrl(v)||"#";a.target="_blank";a.rel="noopener noreferrer";row.append(b,a);info.appendChild(row)}});
  if(!promos.children.length)promos.appendChild(skNode("p","","No promoted games available."));
  if(!links.children.length)links.appendChild(skNode("p","","No custom links available."));
- const shareRow=skNode("div","sk-item"),shareText=skNode("b","","Share this game"),shareBtn=skNode("button","btn ghost","Share");shareBtn.type="button";shareBtn.addEventListener("click",async()=>{const data={title:"Block Blast - SK Studio",text:"Play Block Blast by SK Studio!",url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);shareBtn.textContent="Link Copied"}}catch(e){}});shareRow.append(shareText,shareBtn);info.appendChild(shareRow);
+ const shareRow=skNode("div","sk-item"),shareText=skNode("b","","Share this game"),shareBtn=skNode("button","btn ghost","Share");shareBtn.type="button";shareBtn.addEventListener("click",async()=>{const data={title:"SUPER BLOCK BLAST - SK Studio",text:"Play SUPER BLOCK BLAST by SK Studio!",url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);shareBtn.textContent="Link Copied"}}catch(e){}});shareRow.append(shareText,shareBtn);info.appendChild(shareRow);
   if(!info.children.length)info.appendChild(skNode("p","","Information links will appear here."));
 }
 function skShow(){skRenderConfig();$("skStudio").classList.add("show")}
