@@ -9,14 +9,15 @@ assert.ok(start >= 0 && end > start, "Scoring config/functions must exist in blo
 const source = html.slice(start, end) + "\n;({SCORE, comboPoints, movePoints, advanceCombo})";
 const api = vm.runInNewContext(source, { document: { documentElement: { style: { setProperty() {} } } } });
 
-const expected = [250,700,1400,2400,4000,6000,8000,10000,12000,14000,19000,24000,29000,34000,39000];
+const expected = [250,700,1400,2400,4000,6000,8000,10000,12000,14000,15100,16200,17300,18400,19500];
 expected.forEach((value, index) => assert.equal(api.comboPoints(index + 1), value, "combo level " + (index + 1)));
-assert.equal(api.comboPoints(20), 64000, "combo level 20");
+assert.equal(api.comboPoints(20), 25000, "combo level 20");
+assert.equal(api.comboPoints(21), 26100, "combo level 21");
 
 assert.equal(api.movePoints(4, 1, 5), 4008, "4 cells, 1 line, combo 5");
 assert.equal(api.movePoints(4, 1, 6), 6008, "4 cells, 1 line, combo 6");
 assert.equal(api.movePoints(4, 1, 10), 14008, "4 cells, 1 line, combo 10");
-assert.equal(api.movePoints(4, 1, 11), 19008, "4 cells, 1 line, combo 11");
+assert.equal(api.movePoints(4, 1, 11), 15108, "4 cells, 1 line, combo 11");
 assert.equal(api.movePoints(4, 2, 5), 8008, "4 cells, 2 lines, combo 5");
 assert.equal(api.movePoints(4, 0, 5), 8, "no clear gives placement points only");
 
