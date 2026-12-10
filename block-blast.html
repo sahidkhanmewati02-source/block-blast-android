@@ -413,11 +413,8 @@ function skAddLink(list,item){
  if(url){a.href=url;a.target="_blank";a.rel="noopener noreferrer"}else{a.href="#";a.addEventListener("click",e=>e.preventDefault())}
  row.append(left,a);list.appendChild(row);
 }
-function skRenderHomePromos(){
- const host=$("homePromoList");if(!host)return;host.replaceChildren();const raw=SK_CONFIG.promo_apps,configured=Array.isArray(raw)?raw:Object.values(raw||{});const items=configured.filter(x=>x&&x.active!==false).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999));
- const fallback=[{title:"SK ESPORTS",description:"Tournaments, updates & more",url:"https://sahidkhanmewati02-source.github.io/sk-esports-web/",badge:"VISIT"},{title:"MORE GAMES",description:"Explore SK Studio games",url:"https://github.com/sahidkhanmewati02-source/block-blast-android",badge:"GAMES"}];
- (items.length?items:fallback).forEach(item=>{const a=skNode("a","home-promo"),url=skSafeUrl(item.url||item.link||item.web_url);a.href=url||"#";if(url){a.target="_blank";a.rel="noopener noreferrer"}else a.addEventListener("click",e=>e.preventDefault());const badge=item.badge||(item.promoted?"PROMOTED":item.featured?"FEATURED":"");if(badge)a.appendChild(skNode("em","",badge));a.appendChild(skNode("b","",item.title||item.name||"Open"));if(item.description)a.appendChild(skNode("small","",item.description));host.appendChild(a)});
-}
+function skRenderHomePromos(){bbRenderPromotedApps();}
+
 function skPolicyFallback(kind){
  if(kind==="privacy")return [
   "SUPER BLOCK BLAST — PRIVACY POLICY",
