@@ -395,7 +395,6 @@ window.bbHandleAndroidBack=function(){
  const pause=$("pause");if(pause&&pause.classList.contains("show")){closePause();return true;}
  return false;
 };
-};
 // All optional remote configuration/content must be bounded and non-blocking.
 async function bbFetchWithTimeout(url,options={}){
  const controller=typeof AbortController!=="undefined"?new AbortController():null;
@@ -1388,8 +1387,17 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 const AU={ctx:null,on:true,mTimer:0,step:0,next:0,buf:{},voices:new Set(),speaking:false};
 try{AU.on=localStorage.getItem("bb_snd")!=="0"}catch(e){}
 function bbCreateOscillator(c){
- if(AU.voices.size>=12){const oldest=AU.voices.values().next().value;if(oldest){AU.voices.delete(oldest);try{oldest.stop()}catch(e){}}}
- const o=c.createOscillator();AU.voices.add(o);o.onended=()=>{AU.voices.delete(o);try{o.disconnect()}catch(e){}};return o;
+ if(AU.voices.size>=12){
+  const oldest=AU.voices.values().next().value;
+  if(oldest){
+   const gain=oldest._bbNodes&&oldest._bbNodes[0];
+   if(gain){try{gain.gain.cancelScheduledValues(c.currentTime);gain.gain.setTargetAtTime(.0001,c.currentTime,.003)}catch(e){}}
+   try{oldest.stop(c.currentTime+.018)}catch(e){}
+  }
+ }
+ const o=c.createOscillator();AU.voices.add(o);
+ o.onended=()=>{AU.voices.delete(o);try{o.disconnect()}catch(e){};(o._bbNodes||[]).forEach(n=>{try{n.disconnect()}catch(e){}})};
+ return o;
 }
 function bbDisconnectOnEnd(source,nodes=[]){source.onended=()=>{try{source.disconnect()}catch(e){}nodes.forEach(n=>{try{n.disconnect()}catch(e){}})}}
 function au(){
@@ -1427,14 +1435,14 @@ function tone(f,t0,dur,type,vol,to,bus){
   const c=AU.ctx,o=bbCreateOscillator(c),g=c.createGain();
   o.type=type||"sine";o.frequency.setValueAtTime(f,t0);
   if(to)o.frequency.exponentialRampToValueAtTime(to,t0+dur);
-  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
   o.connect(g);g.connect(bus||AU.sfx);o.start(t0);o.stop(t0+dur+.05);
 }
 // soft piano-like note: sine + decaying harmonics, long tail
 function piano(f,t,dur,vol,bus){
   const c=AU.ctx;
   [[1,1],[2,.32],[3,.1],[4,.04]].forEach(([m,a])=>{
-    const o=bbCreateOscillator(c),g=c.createGain();o.type="sine";o.frequency.value=f*m;
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sine";o.frequency.value=f*m;
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*a,t+.005);
     g.gain.exponentialRampToValueAtTime(.0001,t+dur/Math.pow(m,.35));
     o.connect(g);g.connect(bus||AU.sfx);o.start(t);o.stop(t+dur+.1);
@@ -1444,7 +1452,7 @@ function piano(f,t,dur,vol,bus){
 function padTone(f,t,dur,vol,bus){
   const c=AU.ctx,lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1100;lp.connect(bus||AU.sfx);
   [-4,4].forEach(d=>{
-    const o=bbCreateOscillator(c),g=c.createGain();o.type="triangle";o.frequency.value=f;o.detune.value=d;
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="triangle";o.frequency.value=f;o.detune.value=d;
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.linearRampToValueAtTime(.0001,t+dur);
     o.connect(g);g.connect(lp);o.start(t);o.stop(t+dur+.05);
   });
@@ -1454,7 +1462,7 @@ const PENT=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760]
 function bell(f,t,dur,vol,bus){
   const c=AU.ctx;
   [[1,1],[2,.14],[3,.04]].forEach(([m,a])=>{
-    const o=bbCreateOscillator(c),g=c.createGain();o.type="sine";o.frequency.value=f*m;
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sine";o.frequency.value=f*m;
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*a,t+.005);
     g.gain.exponentialRampToValueAtTime(.0001,t+dur/(m*.7+.3));
     o.connect(g);g.connect(bus||AU.sfx);o.start(t);o.stop(t+dur+.05);
@@ -1475,7 +1483,7 @@ const TAIL=[1318.5,1046.5,1568,1318.5,1046.5,1318.5,1046.5,1568,1318.5,1046.5,13
 function note(f,t,dur,vol,bus){ // clean sine note with a short plateau, like the reference's placement note
   const c=AU.ctx;
   [[1,1],[2,.1]].forEach(([m,a])=>{
-    const o=bbCreateOscillator(c),g=c.createGain();o.type="sine";o.frequency.value=f*m;
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sine";o.frequency.value=f*m;
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*a,t+.005);
     g.gain.setValueAtTime(vol*a*.7,t+dur*.25);g.gain.setValueAtTime(vol*a*.55,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     o.connect(g);g.connect(bus||AU.sfx);o.start(t);o.stop(t+dur+.05);
@@ -1491,7 +1499,7 @@ function click(t,vol){
 function chord(freqs,t,dur,vol){
   const c=AU.ctx,lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2600;lp.connect(AU.sfx);
   freqs.forEach(f=>{
-    const o=bbCreateOscillator(c),g=c.createGain();o.type="sawtooth";o.frequency.value=f;
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sawtooth";o.frequency.value=f;
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+dur*.4);g.gain.linearRampToValueAtTime(vol*.8,t+dur*.65);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     o.connect(g);g.connect(lp);o.start(t);o.stop(t+dur+.05);
   });
@@ -1557,7 +1565,7 @@ document.addEventListener("visibilitychange",()=>{
   else{AU.ctx.resume().then(()=>{if(AU.on&&!over)startMusic()}).catch(()=>{});}
 });
 function toggleSound(){
-  AU.on=!AU.on;try{localStorage.setItem("bb_snd",AU.on?"1":"0")}catch(e){}
+  AU.on=!AU.on;if(AU.master&&AU.ctx)AU.master.gain.setTargetAtTime(AU.on?.8:0,AU.ctx.currentTime,.01);try{localStorage.setItem("bb_snd",AU.on?"1":"0")}catch(e){}
   $("snd").textContent="Sound: "+(AU.on?"On":"Off");
   if(AU.on){au();startMusic()}else{stopMusic();try{speechSynthesis.cancel()}catch(e){}}
 }
