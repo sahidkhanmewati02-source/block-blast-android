@@ -71,11 +71,16 @@ async function appCompressImage(file){
 $("appIconFile").addEventListener("change",async()=>{const file=$("appIconFile").files[0];if(!file)return;try{editingAppIcon=await appCompressImage(file);$("appIconUrl").value="";appPreview();appSetStatus("Icon resized to 128×128 ("+Math.round(editingAppIcon.length*.75/1024)+" KB).");}catch(e){appSetStatus(e.message,true);}});
 $("appIconUrl").addEventListener("input",()=>{if($("appIconUrl").value.trim())editingAppIcon="";appPreview();});
 $("appName").addEventListener("input",appPreview);
-function appIconHtml(icon,name){const safe=/^(data:image\/(png|webp|jpeg);base64,|https:\/\/)/i.test(String(icon||""))?icon:"";return safe?'<img src="'+safe.replace(/"/g,"&quot;")+'" alt="">':'<div style="width:58px;height:58px;border-radius:13px;background:#293858;display:grid;place-items:center;font-size:26px">🎮</div>';}
+function appIconNode(icon){
+ const raw=String(icon||"").trim(),img=document.createElement("img");
+ if(/^data:image\/(png|webp|jpeg);base64,[a-z0-9+/=]+$/i.test(raw)){img.src=raw;img.alt="App icon";return img;}
+ try{const u=new URL(raw);if(u.protocol==="https:"){img.src=u.href;img.alt="App icon";return img;}}catch(e){}
+ const fallback=document.createElement("div");fallback.style.cssText="width:58px;height:58px;border-radius:13px;background:#293858;display:grid;place-items:center;font-size:26px";fallback.textContent="🎮";return fallback;
+}
 async function loadApps(){
  try{const snap=await getDocs(appsCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999));const host=$("appsList");host.replaceChildren();
   if(!items.length)host.textContent="No promoted apps yet.";
-  items.forEach(item=>{const card=document.createElement("div");card.className="app-admin-card";const icon=document.createElement("div");icon.innerHTML=appIconHtml(item.icon,item.name);const meta=document.createElement("div");meta.className="meta";const title=document.createElement("b");title.textContent=item.name||"Untitled app";const detail=document.createElement("small");detail.textContent=(item.visible===false?"Hidden":"Visible")+" · Order "+(item.order??0)+" · "+(item.link||"");meta.append(title,detail);const actions=document.createElement("div");actions.className="app-actions";
+  items.forEach(item=>{const card=document.createElement("div");card.className="app-admin-card";const icon=document.createElement("div");icon.appendChild(appIconNode(item.icon));const meta=document.createElement("div");meta.className="meta";const title=document.createElement("b");title.textContent=item.name||"Untitled app";const detail=document.createElement("small");detail.textContent=(item.visible===false?"Hidden":"Visible")+" · Order "+(item.order??0)+" · "+(item.link||"");meta.append(title,detail);const actions=document.createElement("div");actions.className="app-actions";
   const make=(label,fn,cls="secondary")=>{const b=document.createElement("button");b.textContent=label;b.className=cls;b.onclick=fn;return b;};
   actions.append(make("Edit",()=>appEdit(item)),make("↑",()=>appMove(item,-1)),make("↓",()=>appMove(item,1)),make(item.visible===false?"Show":"Hide",()=>appToggle(item), "secondary"),make("Delete",()=>appDelete(item),"danger"));card.append(icon,meta,actions);host.append(card);});
   appSetStatus(items.length+" app(s) loaded.");
