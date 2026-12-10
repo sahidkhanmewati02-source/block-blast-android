@@ -174,11 +174,11 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 .home-promo-wrap{width:100%;max-width:560px;flex:none}.home-promo-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;color:#fff;font-size:13px;font-weight:900;letter-spacing:1.2px}
 #homePromoList{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scrollbar-width:none;touch-action:pan-x}#homePromoList::-webkit-scrollbar{display:none}
 .home-promo{flex:0 0 142px;min-width:0;min-height:86px;padding:10px;border-radius:13px;text-decoration:none;color:#fff;background:linear-gradient(145deg,#293e70,#18294f);border:1px solid #ffffff42;box-shadow:0 4px 10px #0003;display:flex;flex-direction:column;justify-content:center;text-align:left}.home-promo b{font-size:13px;line-height:1.2}.home-promo small{font-size:10px;line-height:1.25;margin-top:5px;color:#dce6ff}.home-promo em{align-self:flex-start;margin-bottom:5px;padding:2px 5px;border-radius:5px;background:#ffd34d;color:#30233a;font-size:9px;font-style:normal;font-weight:1000}
-#homeSettings{position:fixed;inset:0;z-index:50000;display:none;align-items:center;justify-content:center;padding:18px;background:#080b18ed;pointer-events:auto}#homeSettings.show{display:flex!important}#homeSettings .card{position:relative;z-index:9001}#homeSettings .card{max-height:85vh;overflow:auto}#homeSettings .btn{font-size:17px}
+#homeSettings{position:fixed;inset:0;z-index:50000;display:none;align-items:center;justify-content:center;padding:18px;background:#080b18ed;pointer-events:auto}#homeSettings.show{display:flex!important}#homeSettings .card{position:relative;z-index:9001}#homeSettings .card{max-height:85vh;overflow:auto;touch-action:pan-y}#homeSettings .btn{font-size:17px}
 /* SK Studio dynamic hub */
 #moreSettingsModal{position:fixed;inset:0;z-index:10000!important;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.97);padding:18px;pointer-events:auto}
 #moreSettingsModal.show{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-#moreSettingsModal .sk-panel{position:relative;z-index:10001;width:min(94vw,440px);max-height:86vh;overflow:auto;border:2px solid #a8b7ff;border-radius:18px;padding:18px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}
+#moreSettingsModal .sk-panel{touch-action:pan-y;position:relative;z-index:10001;width:min(94vw,440px);max-height:86vh;overflow:auto;border:2px solid #a8b7ff;border-radius:18px;padding:18px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}
 #moreSettingsModal h2{margin:0 0 8px;color:#ffd34d;font-size:27px}
 #moreSettingsModal h3{margin:18px 0 8px;color:#ffe08a;font-size:17px}
 #moreSettingsModal p{margin:6px 0;color:#eee;line-height:1.4;white-space:pre-wrap}
@@ -298,6 +298,21 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 </div>
 
 <script>
+// Surface unexpected startup/runtime failures during WebView debugging without blocking the game.
+window.addEventListener("error",e=>{
+ try{
+  let box=document.getElementById("bbRuntimeError");
+  if(!box){box=document.createElement("div");box.id="bbRuntimeError";box.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:200000;background:#7a1717;color:#fff;padding:10px;border-radius:8px;font:12px/1.35 monospace;max-height:24vh;overflow:auto;white-space:pre-wrap";document.body.appendChild(box)}
+  box.textContent="Game error: "+String(e.message||e.error||"Unknown JavaScript error");
+ }catch(_){}
+});
+window.addEventListener("unhandledrejection",e=>{
+ try{
+  let box=document.getElementById("bbRuntimeError");
+  if(!box){box=document.createElement("div");box.id="bbRuntimeError";box.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:200000;background:#7a1717;color:#fff;padding:10px;border-radius:8px;font:12px/1.35 monospace;max-height:24vh;overflow:auto;white-space:pre-wrap";document.body.appendChild(box)}
+  box.textContent="Game async error: "+String(e.reason&&e.reason.message||e.reason||"Unknown async error");
+ }catch(_){}
+});
 /* ===== Tunable scoring and animation timings ===== */
 const SCORE={perCell:2,earlyLevels:[0,250,700,1400,2400,4000],stepAfter5:2000,stepAfter10:1100};
 const TIMING={clearDelay:300,blast:300,dropGlide:63,snapBack:154,popup:750,introRowStart:105,introRowStep:60,introBurstDelay:300,introFinishDelay:1050,scoreCountUpMax:580};
@@ -392,6 +407,7 @@ window.bbHandleAndroidBack=function(){
  const games=$("moreGamesModal");if(games&&games.classList.contains("show")){bbCloseMoreGames();return true;}
  const settings=$("moreSettingsModal");if(settings&&settings.classList.contains("show")){closeMoreSettings();return true;}
  const homeSettings=$("homeSettings");if(homeSettings&&homeSettings.classList.contains("show")){closeSettings();return true;}
+ const pause=$("pause");if(pause&&pause.classList.contains("show")){closePause();return true;}
  return false;
 };
 // All optional remote configuration/content must be bounded and non-blocking.
@@ -511,7 +527,7 @@ function skOpenPolicy(kind){
   contact:{title:"Contact Us",url:c.contact_url||c.contact,text:c.contact_text||"For support, feedback or questions about SUPER BLOCK BLAST, use the official SK STUDIO contact or social links listed in More Settings."},licenses:{title:"Open Source Licenses",url:c.licenses_url,text:c.licenses_text||"This game may use open-source software components. Their respective licenses and notices apply. The Flutter WebView app and game components retain their original third-party license terms."}
  };
  const doc=docs[kind]||docs.privacy,candidate=typeof doc.url==="string"?doc.url.trim():"",url=skSafeUrl(candidate);
- if(url&&/^https?:\/\//i.test(candidate)){window.open(url,"_blank","noopener,noreferrer");return}
+ if(url&&/^https?:\/\//i.test(candidate)){try{const opened=window.open(url,"_blank","noopener,noreferrer");if(opened)return}catch(err){console.warn("External link blocked; showing local fallback.",err)}}
  const fallback=kind==="privacy"||kind==="terms"?skPolicyFallback(kind):kind==="rules"?[
   "SUPER BLOCK BLAST — GAME RULES","Presented by SK STUDIO","","1. Place the available blocks on the board.","2. Complete a full row or column to clear it and earn points.","3. Plan placements carefully; the game ends when no available piece fits.","4. Your current score, board and available pieces may be saved locally for Continue.","5. Play fairly. Do not modify the game or use unauthorised tools."
  ].join("\\n"):kind==="about"?"SUPER BLOCK BLAST is a block puzzle game presented by SK STUDIO. Play, clear rows and columns, beat your BEST SCORE and continue your saved match.":"For support, feedback or questions, use the official SK STUDIO contact or social links listed in More Settings.";
@@ -540,8 +556,9 @@ function skRenderConfig(){
   ["Block Blast Lite","Rotate Rings"].forEach(name=>addAction(promos,name,()=>{const match=sorted(c.promo_apps).find(x=>(x.title||x.name)===name);const url=skSafeUrl(match&&(match.url||match.link||match.web_url));if(url)window.open(url,"_blank","noopener,noreferrer")}));
  }
  addConfigLinks(links,[...sorted(c.custom_links),...sorted(c.social_links)]);
- if(!links.children.length)addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
- addAction(info,"Share with Friends",async()=>{const data={title:"SUPER BLOCK BLAST - SK STUDIO",text:"Play SUPER BLOCK BLAST by SK STUDIO!",url:location.href};if(navigator.share)await navigator.share(data);else if(navigator.clipboard)await navigator.clipboard.writeText(data.url)});
+ addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
+ addAction(info,"Share with Friends",async()=>{const data={title:"SUPER BLOCK BLAST - SK STUDIO",text:"Play SUPER BLOCK BLAST by SK STUDIO!",url:location.href};try{if(navigator.share){await navigator.share(data);return}if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(data.url);return}}catch(err){console.warn("Share unavailable; using copy fallback.",err)}try{window.prompt("Copy this game link:",data.url)}catch(err){console.warn("Share fallback unavailable.",err)}});
+ addAction(info,"Contact Us",()=>skOpenPolicy("contact"));
  info.appendChild(skNode("h3","","OFFICIAL"));
  addAction(info,"Terms of Service",()=>openLegalModal("terms"));
  addAction(info,"Privacy Policy",()=>openLegalModal("privacy"));
@@ -582,13 +599,13 @@ function closeSettings(){
 }
 function openMoreSettings(returnToSettings=true){
  moreSettingsReturnToSettings=!!returnToSettings;
- closeSettings();
  const modal=$("moreSettingsModal");
+ // Show local built-in content immediately; remote config is never awaited here.
+ closeSettings();
  $("skMainView").style.display="block";$("legalModal").style.display="none";
  modal.classList.add("show");modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";modal.style.pointerEvents="auto";modal.style.zIndex="100000";
  modal.setAttribute("aria-hidden","false");
- // Render only after the overlay is visible; a config/render error must never hide the screen.
- try{skRenderConfig()}catch(err){console.error("More Settings render failed:",err);$("skAbout").textContent="Version: 11.1.3";$("skInfoList").textContent="Settings are temporarily unavailable. Please try again."}
+ try{skRenderConfig()}catch(err){console.error("More Settings render failed:",err);$("skAbout").textContent="Version: 11.1.3";$("skInfoList").textContent="Settings are temporarily unavailable. Built-in information is still available."}
 }
 function closeMoreSettings(){
  const modal=$("moreSettingsModal");
@@ -1382,19 +1399,37 @@ function boot(){
 window.addEventListener("pagehide",()=>save());
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 // ---- Sound: everything is synthesised with WebAudio (no files); voice lines use the browser's speech engine ----
-const AU={ctx:null,on:true,mTimer:0,step:0,next:0,buf:{}};
+const AU={ctx:null,on:true,mTimer:0,step:0,next:0,buf:{},voices:new Set(),speaking:false};
 try{AU.on=localStorage.getItem("bb_snd")!=="0"}catch(e){}
+function bbCreateOscillator(c){
+ if(AU.voices.size>=12){
+  const oldest=AU.voices.values().next().value;
+  if(oldest){
+   const gain=oldest._bbNodes&&oldest._bbNodes[0];
+   if(gain){try{gain.gain.cancelScheduledValues(c.currentTime);gain.gain.setTargetAtTime(.0001,c.currentTime,.003)}catch(e){}}
+   try{oldest.stop(c.currentTime+.018)}catch(e){}
+  }
+ }
+ const o=c.createOscillator();AU.voices.add(o);
+ o.onended=()=>{AU.voices.delete(o);try{o.disconnect()}catch(e){};(o._bbNodes||[]).forEach(n=>{try{n.disconnect()}catch(e){}})};
+ return o;
+}
+function bbDisconnectOnEnd(source,nodes=[]){source.onended=()=>{try{source.disconnect()}catch(e){}nodes.forEach(n=>{try{n.disconnect()}catch(e){}})}}
 function au(){
   if(!AU.ctx){
     try{
       const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C();
-      // warm room reverb shared by music + effects
-      const sr=AU.ctx.sampleRate,len=Math.floor(sr*2.4),buf=AU.ctx.createBuffer(2,len,sr);
-      for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
-      AU.rev=AU.ctx.createConvolver();AU.rev.buffer=buf;
-      const wet=AU.ctx.createGain();wet.gain.value=.42;AU.rev.connect(wet);wet.connect(AU.ctx.destination);
-      const mkBus=v=>{const g=AU.ctx.createGain();g.gain.value=v;g.connect(AU.ctx.destination);g.connect(AU.rev);return g};
-      AU.sfx=mkBus(1);AU.mus=mkBus(1);
+      const c=AU.ctx;
+      AU.master=c.createGain();AU.master.gain.value=.8;
+      AU.comp=c.createDynamicsCompressor();AU.comp.threshold.value=-12;AU.comp.knee.value=24;AU.comp.ratio.value=6;AU.comp.attack.value=.003;AU.comp.release.value=.25;
+      AU.master.connect(AU.comp);AU.comp.connect(c.destination);
+      // Short mono reverb with a quiet wet return for lower CPU use.
+      const sr=c.sampleRate,len=Math.floor(sr*1),buf=c.createBuffer(1,len,sr),d=buf.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);
+      AU.rev=c.createConvolver();AU.rev.buffer=buf;
+      AU.wet=c.createGain();AU.wet.gain.value=.10;AU.rev.connect(AU.wet);AU.wet.connect(AU.master);
+      const mkBus=v=>{const g=c.createGain();g.gain.value=v;g.connect(AU.master);g.connect(AU.rev);return g};
+      AU.sfx=mkBus(.34);AU.mus=mkBus(.18);
     }catch(e){return null}
   }
   if(AU.ctx.state==="suspended")AU.ctx.resume();
@@ -1409,21 +1444,21 @@ function loadSounds(){ // fetch + decode the optional audio files once
 }
 function playBuf(k,bus,loop){
   const b=AU.buf[k];if(!b)return null;
-  const s=AU.ctx.createBufferSource();s.buffer=b;s.loop=!!loop;s.connect(bus);s.start();return s;
+  const s=AU.ctx.createBufferSource();s.buffer=b;s.loop=!!loop;s.connect(bus);bbDisconnectOnEnd(s);s.start();return s;
 }
 function tone(f,t0,dur,type,vol,to,bus){
-  const c=AU.ctx,o=c.createOscillator(),g=c.createGain();
+  const c=AU.ctx,o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];
   o.type=type||"sine";o.frequency.setValueAtTime(f,t0);
   if(to)o.frequency.exponentialRampToValueAtTime(to,t0+dur);
-  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
   o.connect(g);g.connect(bus||AU.sfx);o.start(t0);o.stop(t0+dur+.05);
 }
 // soft piano-like note: sine + decaying harmonics, long tail
 function piano(f,t,dur,vol,bus){
   const c=AU.ctx;
   [[1,1],[2,.32],[3,.1],[4,.04]].forEach(([m,a])=>{
-    const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f*m;
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*a,t+.01);
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sine";o.frequency.value=f*m;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*a,t+.005);
     g.gain.exponentialRampToValueAtTime(.0001,t+dur/Math.pow(m,.35));
     o.connect(g);g.connect(bus||AU.sfx);o.start(t);o.stop(t+dur+.1);
   });
@@ -1432,8 +1467,8 @@ function piano(f,t,dur,vol,bus){
 function padTone(f,t,dur,vol,bus){
   const c=AU.ctx,lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1100;lp.connect(bus||AU.sfx);
   [-4,4].forEach(d=>{
-    const o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.value=f;o.detune.value=d;
-    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+dur*.35);g.gain.linearRampToValueAtTime(.0001,t+dur);
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="triangle";o.frequency.value=f;o.detune.value=d;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.linearRampToValueAtTime(.0001,t+dur);
     o.connect(g);g.connect(lp);o.start(t);o.stop(t+dur+.05);
   });
 }
@@ -1442,16 +1477,16 @@ const PENT=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760]
 function bell(f,t,dur,vol,bus){
   const c=AU.ctx;
   [[1,1],[2,.14],[3,.04]].forEach(([m,a])=>{
-    const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f*m;
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*a,t+.006);
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sine";o.frequency.value=f*m;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*a,t+.005);
     g.gain.exponentialRampToValueAtTime(.0001,t+dur/(m*.7+.3));
     o.connect(g);g.connect(bus||AU.sfx);o.start(t);o.stop(t+dur+.05);
   });
 }
 // soft swelling sine note (used by the background music)
 function swell(f,t,dur,vol,bus){
-  const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f;
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+dur*.3);g.gain.linearRampToValueAtTime(vol*.7,t+dur*.7);g.gain.linearRampToValueAtTime(.0001,t+dur);
+  const c=AU.ctx,o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sine";o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.linearRampToValueAtTime(vol*.7,t+dur*.7);g.gain.linearRampToValueAtTime(.0001,t+dur);
   o.connect(g);g.connect(bus||AU.sfx);o.start(t);o.stop(t+dur+.05);
 }
 // the clear cascade, read off the reference note by note: [seconds, Hz, volume]
@@ -1463,22 +1498,23 @@ const TAIL=[1318.5,1046.5,1568,1318.5,1046.5,1318.5,1046.5,1568,1318.5,1046.5,13
 function note(f,t,dur,vol,bus){ // clean sine note with a short plateau, like the reference's placement note
   const c=AU.ctx;
   [[1,1],[2,.1]].forEach(([m,a])=>{
-    const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f*m;
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*a,t+.01);
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sine";o.frequency.value=f*m;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*a,t+.005);
     g.gain.setValueAtTime(vol*a*.7,t+dur*.25);g.gain.setValueAtTime(vol*a*.55,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     o.connect(g);g.connect(bus||AU.sfx);o.start(t);o.stop(t+dur+.05);
   });
 }
-function click(t,vol){ // short bandpassed noise burst = the "tok" of a block landing
-  const c=AU.ctx;if(!AU.nb){AU.nb=c.createBuffer(1,Math.floor(c.sampleRate*.05),c.sampleRate);const d=AU.nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)}
-  const src=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();
-  src.buffer=AU.nb;bp.type="bandpass";bp.frequency.value=1800;bp.Q.value=.9;g.gain.value=vol;
-  src.connect(bp);bp.connect(g);g.connect(AU.sfx);src.start(t);
+function click(t,vol){
+ const c=AU.ctx;if(!AU.nb){AU.nb=c.createBuffer(1,Math.floor(c.sampleRate*.05),c.sampleRate);const d=AU.nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)}
+ const src=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();
+ src.buffer=AU.nb;bp.type="bandpass";bp.frequency.value=1800;bp.Q.value=.9;
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(Math.max(.0001,vol),t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
+ src.connect(bp);bp.connect(g);g.connect(AU.sfx);bbDisconnectOnEnd(src,[bp,g]);src.start(t);src.stop(t+.055);
 }
 function chord(freqs,t,dur,vol){
   const c=AU.ctx,lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2600;lp.connect(AU.sfx);
   freqs.forEach(f=>{
-    const o=c.createOscillator(),g=c.createGain();o.type="sawtooth";o.frequency.value=f;
+    const o=bbCreateOscillator(c),g=c.createGain();o._bbNodes=[g];o.type="sawtooth";o.frequency.value=f;
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+dur*.4);g.gain.linearRampToValueAtTime(vol*.8,t+dur*.65);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     o.connect(g);g.connect(lp);o.start(t);o.stop(t+dur+.05);
   });
@@ -1507,14 +1543,20 @@ function sfx(k,a,b){
   else if(k==="revive"){[392,523.25,659.25,783.99,1046.5].forEach((f,i)=>bell(f,t+i*.09,1.0,.18))}
 }
 function say(t){
-  if(!AU.on||!window.speechSynthesis)return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.pitch=1.35;u.volume=1;speechSynthesis.speak(u)}catch(e){}
+ if(!AU.on||!window.speechSynthesis)return;
+ try{
+  speechSynthesis.cancel();AU.speaking=true;
+  if(AU.mus&&AU.ctx)AU.mus.gain.setTargetAtTime(.08,AU.ctx.currentTime,.03);
+  const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.pitch=1.35;u.volume=.55;
+  const restore=()=>{AU.speaking=false;if(AU.mus&&AU.ctx&&AU.on)AU.mus.gain.setTargetAtTime(.18,AU.ctx.currentTime,.08)};
+  u.onend=restore;u.onerror=restore;speechSynthesis.speak(u);
+ }catch(e){AU.speaking=false}
 }
 // ambient loop like the reference: long, quiet sine notes that swell and fade, drifting C5 - D5 - A4, with an occasional high ping
 const MSEQ=[523.25,523.25,587.33,440,440,440,587.33,523.25,392,440,523.25,587.33];
 function schedMusic(){
   const c=AU.ctx;if(!c)return;
-  while(AU.next<c.currentTime+.6){
+  while(AU.next<c.currentTime+.15){
     const f=MSEQ[AU.step%MSEQ.length],t=Math.max(AU.next,c.currentTime),E=1.9;
     swell(f,t,E+.5,.1,AU.mus);swell(f/2,t,E+.5,.06,AU.mus);
     if(AU.step%2===0)bell(f*2,t+.95,1.2,.05,AU.mus);
@@ -1528,16 +1570,17 @@ function startMusic(){
     if(!AU.buf.music)return;
     AU.mSrc=playBuf("music",AU.mus,true);AU.mTimer=-1;return;
   }
-  AU.step=0;AU.next=AU.ctx.currentTime+.1;AU.mTimer=setInterval(schedMusic,80);
+  AU.step=0;AU.next=AU.ctx.currentTime+.1;AU.mTimer=setInterval(schedMusic,50);
 }
 function stopMusic(){clearInterval(AU.mTimer);AU.mTimer=0;if(AU.mSrc){try{AU.mSrc.stop()}catch(e){}AU.mSrc=null}}
 window.addEventListener("pointerdown",()=>{if(au()&&!over)startMusic()},{passive:true});
 document.addEventListener("visibilitychange",()=>{
   if(!AU.ctx)return;
-  if(document.hidden)AU.ctx.suspend();else{AU.ctx.resume();}
+  if(document.hidden){stopMusic();AU.ctx.suspend().catch(()=>{});}
+  else{AU.ctx.resume().then(()=>{if(AU.on&&!over)startMusic()}).catch(()=>{});}
 });
 function toggleSound(){
-  AU.on=!AU.on;try{localStorage.setItem("bb_snd",AU.on?"1":"0")}catch(e){}
+  AU.on=!AU.on;if(AU.master&&AU.ctx)AU.master.gain.setTargetAtTime(AU.on?.8:0,AU.ctx.currentTime,.01);try{localStorage.setItem("bb_snd",AU.on?"1":"0")}catch(e){}
   $("snd").textContent="Sound: "+(AU.on?"On":"Off");
   if(AU.on){au();startMusic()}else{stopMusic();try{speechSynthesis.cancel()}catch(e){}}
 }
@@ -1631,8 +1674,12 @@ $("homePlay").addEventListener("click",beginNewGame);$("homeContinue").addEventL
 $("homeMoreGames").addEventListener("click",bbOpenMoreGames);$("closeMoreGames").addEventListener("click",bbCloseMoreGames);$("moreGamesModal").addEventListener("click",e=>{if(e.target===$("moreGamesModal"))bbCloseMoreGames()});
 $("homeGear").onclick=e=>{e.preventDefault();e.stopPropagation();openSettings()};
 $("homeSettingsClose").onclick=e=>{e.preventDefault();e.stopPropagation();closeSettings()};
-$("homeMoreSettings").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMoreSettings(true)});
-$("openSKStudio").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMoreSettings(false)});
+const openMoreFromHome=e=>{e.preventDefault();e.stopPropagation();openMoreSettings(true)};
+const openMoreFromPause=e=>{e.preventDefault();e.stopPropagation();openMoreSettings(false)};
+$("homeMoreSettings").addEventListener("click",openMoreFromHome);
+$("homeMoreSettings").addEventListener("touchend",openMoreFromHome,{passive:false});
+$("openSKStudio").addEventListener("click",openMoreFromPause);
+$("openSKStudio").addEventListener("touchend",openMoreFromPause,{passive:false});
 $("skClose").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeMoreSettings()});
 $("skPolicyBack").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("legalModal").style.display="none";$("skMainView").style.display="block"});
 $("skPanel").addEventListener("click",e=>e.stopPropagation());
@@ -1646,6 +1693,7 @@ let bbPromoTouchX=0,bbPromoScroll=0,bbGamesTouchY=0,bbGamesScroll=0;
 $("homePromoList").addEventListener("touchstart",e=>{if(e.touches.length){bbPromoTouchX=e.touches[0].clientX;bbPromoScroll=$("homePromoList").scrollLeft;}},{passive:true});
 $("moreGamesGrid").addEventListener("touchstart",e=>{if(e.touches.length){bbGamesTouchY=e.touches[0].clientY;bbGamesScroll=$("moreGamesGrid").scrollTop;}},{passive:true});
 document.addEventListener("touchmove",e=>{
+ if(e.target.closest("#homeSettings,#moreSettingsModal,#pause"))return;
  if(e.target.closest("#homePromoList")){if(e.touches.length)$("homePromoList").scrollLeft=bbPromoScroll-(e.touches[0].clientX-bbPromoTouchX);e.preventDefault();return;}
  if(e.target.closest("#moreGamesGrid")){if(e.touches.length)$("moreGamesGrid").scrollTop=bbGamesScroll-(e.touches[0].clientY-bbGamesTouchY);e.preventDefault();return;}
  e.preventDefault();
