@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#11152f"><title>SK STUDIO Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10152e;color:#f4f6ff;font:15px/1.5 system-ui,Arial;padding:20px 14px 50px}.wrap{max-width:1050px;margin:auto}h1,h2{color:#ffd34d}.panel{background:#1c2445;border:1px solid #829cff55;border-radius:16px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}label{display:block;font-weight:700;margin:10px 0 5px}input,textarea,select{width:100%;padding:11px;border:1px solid #7587bb;border-radius:9px;background:#111a36;color:white;font:inherit}textarea{min-height:190px;resize:vertical}button,.link{display:inline-block;padding:10px 16px;border:0;border-radius:9px;background:#5c80f2;color:#fff;font-weight:800;cursor:pointer;text-decoration:none;margin:5px 5px 5px 0}.secondary{background:#35415f}.danger{background:#a84747}.muted{color:#b9c6e8;font-size:13px}.hidden{display:none!important}.tabs{display:flex;flex-wrap:wrap;gap:5px}.tabs button{background:#303c62}.tabs button.active{background:#e49a2a;color:#171b30}.preview{min-height:190px;padding:14px;background:#111a36;border-radius:9px;overflow-wrap:anywhere}.preview a{color:#9bdcff}.preview h1,.preview h2{color:#ffe08a}#status{color:#9fe6b2;min-height:24px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script></head>
+<body><main class="wrap"><h1>SK STUDIO · Content Admin</h1><p class="muted">Sign in with the one authorized admin account. Public pages are read-only.</p>
+<section id="login" class="panel"><h2>Admin Login</h2><label>Email</label><input id="email" type="email" autocomplete="username"><label>Password</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn">Sign in</button><p id="loginError" class="muted"></p></section>
+<section id="editor" class="hidden"><div class="panel"><b id="signedIn"></b> <button class="secondary" id="logout">Sign out</button><p id="status"></p><div class="tabs" id="tabs"></div></div>
+<div class="panel" id="docEditor"><h2 id="sectionTitle">Document</h2><label>Title</label><input id="docTitle"><label>Markdown body</label><textarea id="docBody" spellcheck="true"></textarea><label>Live preview</label><div id="preview" class="preview"></div><p class="muted" id="docUpdated"></p><button id="saveDoc">Save document</button><a class="link secondary" id="publicLink" target="_blank" rel="noopener">View public page</a></div>
+<div class="panel hidden" id="specialEditor"><h2 id="specialTitle">Settings</h2><div id="specialFields" class="grid"></div><p class="muted" id="specialUpdated"></p><button id="saveSpecial">Save settings</button></div>
+</section></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c",authDomain:"block-blast-control.firebaseapp.com",projectId:"block-blast-control",appId:"1:137655631889:web:3a6d603c14229232bf31b0"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const docs={privacy:"Privacy Policy",terms:"Terms of Service",about:"About Us",licenses:"Open Source Licenses"};
+const special={
+ contact:{title:"Contact Us",fields:[["supportEmail","Support email","email"],["website","Website URL","url"]]},
+ share:{title:"Share with Friends",fields:[["message","Share message","text"],["url","Share URL","url"]]},
+ social:{title:"Social links",fields:[["discord","Discord URL","url"],["x","X URL","url"],["facebook","Facebook URL","url"],["youtube","YouTube URL","url"],["other","Other app/site URL","url"]]},
+ app:{title:"App information",fields:[["name","App name","text"],["version","Version","text"],["developer","Developer","text"],["iconUrl","App icon URL","url"]]}
+};
+let active="privacy",currentUser=null;
+function fieldInput(key,label,type,value){const wrap=document.createElement("div"),lab=document.createElement("label"),inp=document.createElement("input");lab.textContent=label;inp.type=type;inp.id="field_"+key;inp.value=value||"";wrap.append(lab,inp);return wrap;}
+function showStatus(s,error=false){$("status").textContent=s;$("status").style.color=error?"#ffaaaa":"#9fe6b2";}
+function safePreview(){const raw=window.marked?marked.parse($("docBody").value):$("docBody").value;$("preview").innerHTML=DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}});}
+function renderTabs(){const host=$("tabs");host.replaceChildren();for(const [id,name] of [...Object.entries(docs),...Object.entries(special).map(([k,v])=>[k,v.title])]){const b=document.createElement("button");b.textContent=name;b.className=id===active?"active":"";b.onclick=()=>select(id);host.append(b);}}
+async function read(id){const snap=await getDoc(doc(db,"content",id));return snap.exists()?snap.data():{};}
+async function select(id){active=id;renderTabs();const isDoc=!!docs[id];$("docEditor").classList.toggle("hidden",!isDoc);$("specialEditor").classList.toggle("hidden",isDoc);if(isDoc){$("sectionTitle").textContent=docs[id];$("publicLink").href="../"+id+".html";const d=await read(id);$("docTitle").value=d.title||docs[id];$("docBody").value=d.body||"";$("docUpdated").textContent=d.updatedAt?"Last updated: "+new Date(d.updatedAt.toDate?.()||d.updatedAt).toLocaleString():"Not saved yet";safePreview();}else{const spec=special[id];$("specialTitle").textContent=spec.title;const d=await read(id),host=$("specialFields");host.replaceChildren();spec.fields.forEach(([k,label,type])=>host.append(fieldInput(k,label,type,d[k]||"")));$("specialUpdated").textContent=d.updatedAt?"Last updated: "+new Date(d.updatedAt.toDate?.()||d.updatedAt).toLocaleString():"Not saved yet";}}
+$("docBody").addEventListener("input",safePreview);
+$("saveDoc").onclick=async()=>{try{await setDoc(doc(db,"content",active),{title:$("docTitle").value.trim()||docs[active],body:$("docBody").value,updatedAt:serverTimestamp()},{merge:true});$("docUpdated").textContent="Saved just now";showStatus(docs[active]+" saved.");}catch(e){showStatus(e.message,true);}};
+$("saveSpecial").onclick=async()=>{try{const data={};for(const [k] of special[active].fields)data[k]=$("field_"+k).value.trim();data.updatedAt=serverTimestamp();await setDoc(doc(db,"content",active),data,{merge:true});$("specialUpdated").textContent="Saved just now";showStatus(special[active].title+" saved.");}catch(e){showStatus(e.message,true);}};
+$("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);$("loginError").textContent="";}catch(e){$("loginError").textContent=e.message;}};
+$("logout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{currentUser=user;const allowed=!!user&&user.email==="sahidkhanmewati02@gmail.com"&&user.emailVerified;$("login").classList.toggle("hidden",allowed);$("editor").classList.toggle("hidden",!allowed);if(allowed){$("signedIn").textContent="Signed in: "+user.email;renderTabs();select(active);}else if(user){signOut(auth);$("loginError").textContent="This account is not the authorized verified administrator.";}});
+</script></body></html>
