@@ -36,5 +36,5 @@ $("saveDoc").onclick=async()=>{try{await setDoc(doc(db,"content",active),{title:
 $("saveSpecial").onclick=async()=>{try{const data={};for(const [k] of special[active].fields)data[k]=$("field_"+k).value.trim();data.updatedAt=serverTimestamp();await setDoc(doc(db,"content",active),data,{merge:true});$("specialUpdated").textContent="Saved just now";showStatus(special[active].title+" saved.");}catch(e){showStatus(e.message,true);}};
 $("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);$("loginError").textContent="";}catch(e){$("loginError").textContent=e.message;}};
 $("logout").onclick=()=>signOut(auth);
-onAuthStateChanged(auth,user=>{currentUser=user;$("login").classList.toggle("hidden",!!user);$("editor").classList.toggle("hidden",!user);if(user){$("signedIn").textContent="Signed in: "+user.email;renderTabs();select(active);}});
+onAuthStateChanged(auth,user=>{currentUser=user;const allowed=!!user&&user.email==="sahidkhanmewati02@gmail.com"&&user.emailVerified;$("login").classList.toggle("hidden",allowed);$("editor").classList.toggle("hidden",!allowed);if(allowed){$("signedIn").textContent="Signed in: "+user.email;renderTabs();select(active);}else if(user){signOut(auth);$("loginError").textContent="This account is not the authorized verified administrator.";}});
 </script></body></html>
