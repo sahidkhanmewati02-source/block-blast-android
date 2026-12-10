@@ -388,6 +388,12 @@ function bbOpenMoreGames(){
  bbRenderMoreGames();const modal=$("moreGamesModal");modal.classList.add("show");modal.setAttribute("aria-hidden","false");
 }
 function bbCloseMoreGames(){const modal=$("moreGamesModal");modal.classList.remove("show");modal.setAttribute("aria-hidden","true");}
+window.bbHandleAndroidBack=function(){
+ const games=$("moreGamesModal");if(games&&games.classList.contains("show")){bbCloseMoreGames();return true;}
+ const settings=$("moreSettingsModal");if(settings&&settings.classList.contains("show")){closeMoreSettings();return true;}
+ const homeSettings=$("homeSettings");if(homeSettings&&homeSettings.classList.contains("show")){closeSettings();return true;}
+ return false;
+};
 function bbLoadPromotedApps(){
  try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"[]");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(e){}
  const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/apps?pageSize=100&key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
