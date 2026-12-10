@@ -687,8 +687,99 @@ function makePiece(shape){
   return {shape,color,h,w,used:false};
 }
 function randPiece(){return makePiece(SHAPES[Math.floor(Math.random()*SHAPES.length)])}
+// Precompute every legal top-left placement as row bitmasks; the board is only 8x8.
+const DEAL_FULL=(1<<N)-1;
+const DEAL_PLACEMENTS=SHAPES.map(shape=>{
+  const h=Math.max(...shape.map(([r])=>r))+1,w=Math.max(...shape.map(([,c])=>c))+1,out=[];
+  for(let r=0;r<=N-h;r++)for(let c=0;c<=N-w;c++){
+    const byRow=new Map();
+    for(const [rr,cc] of shape){const y=r+rr;byRow.set(y,(byRow.get(y)||0)|(1<<(c+cc)))}
+    out.push([...byRow.entries()]);
+  }
+  return out;
+});
+function dealApplyPlacement(masks,placement){
+  const next=masks.slice();
+  for(const [r,bits] of placement)next[r]|=bits;
+  let fullRows=0,fullCols=0;
+  for(let r=0;r<N;r++)if(next[r]===DEAL_FULL)fullRows|=1<<r;
+  for(let c=0;c<N;c++){
+    const bit=1<<c;let full=true;
+    for(let r=0;r<N;r++)if(!(next[r]&bit)){full=false;break}
+    if(full)fullCols|=bit;
+  }
+  // Match place(): clear all completed rows and columns simultaneously.
+  for(let r=0;r<N;r++)next[r]=(fullRows&(1<<r))?0:(next[r]&~fullCols);
+  return next;
+}
+function dealCanFinish(masks,remaining,memo){
+  if(!remaining.length)return true;
+  const key=masks.join(",")+"|"+remaining.slice().sort((a,b)=>a-b).join(",");
+  if(memo.has(key))return memo.get(key);
+  // Fail-first ordering: branch on the remaining shape with the fewest legal placements.
+  let best=null,bestCount=Infinity;
+  const seenShapes=new Set();
+  for(let i=0;i<remaining.length;i++){
+    const shapeId=remaining[i];if(seenShapes.has(shapeId))continue;seenShapes.add(shapeId);
+    const options=[],seenBoards=new Set();
+    for(const placement of DEAL_PLACEMENTS[shapeId]){
+      let fits=true;
+      for(const [r,bits] of placement)if(masks[r]&bits){fits=false;break}
+      if(!fits)continue;
+      const next=dealApplyPlacement(masks,placement),nextKey=next.join(",");
+      if(!seenBoards.has(nextKey)){seenBoards.add(nextKey);options.push(next)}
+    }
+    if(!options.length){memo.set(key,false);return false}
+    if(options.length<bestCount){bestCount=options.length;best={index:i,options};if(bestCount===1)break}
+  }
+  const rest=remaining.slice();rest.splice(best.index,1);
+  for(const next of best.options)if(dealCanFinish(next,rest,memo)){memo.set(key,true);return true}
+  memo.set(key,false);return false;
+}
+function dealBoardMasks(board){
+  return board.map(row=>{let mask=0;for(let c=0;c<N;c++)if(row[c])mask|=1<<c;return mask});
+}
+function fallbackDealTray(){
+  // Existing revive-tray approach: choose each piece only from shapes that fit
+  // after the previous simulated placements. Keep at least one empty cell for
+  // every remaining piece, so the fallback itself remains sequentially playable.
+  const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  const real=grid,tmp=real.map(row=>row.slice()),out=[];
+  grid=tmp;
+  try{
+    for(let k=0;k<3;k++){
+      let empty=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!tmp[r][c])empty++;
+      const needed=2-k;
+      const cand=SHAPES.map(makePiece).filter(p=>p.shape.length<=empty-needed&&fitsAnywhere(p));
+      if(!cand.length){
+        // A single cell is always the safe continuation when space remains.
+        const single=makePiece(SHAPES[0]);
+        if(!fitsAnywhere(single))break;
+        const spots=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(canPlace(single,r,c))spots.push([r,c]);
+        const [r0,c0]=rnd(spots);tmp[r0][c0]=single.color;out.push(single);continue;
+      }
+      const pick=rnd(cand),spots=[];
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(canPlace(pick,r,c))spots.push([r,c]);
+      const [r0,c0]=rnd(spots);
+      for(const [r,c] of pick.shape)tmp[r0+r][c0+c]=pick.color;
+      out.push(makePiece(pick.shape));
+    }
+  }finally{grid=real}
+  // The game only deals a tray on a board with room to continue; keep a final
+  // one-cell safety net for unusual externally restored board states.
+  while(out.length<3)out.push(makePiece(SHAPES[0]));
+  return out;
+}
 function newTray(){
-  pieces=[randPiece(),randPiece(),randPiece()];
+  const masks=dealBoardMasks(grid),memo=new Map();
+  let selected=null;
+  // Try at most 60 random triples; three copies of the same shape are rejected.
+  for(let attempt=0;attempt<60;attempt++){
+    const ids=[0,0,0].map(()=>Math.floor(Math.random()*SHAPES.length));
+    if(ids[0]===ids[1]&&ids[1]===ids[2])continue;
+    if(dealCanFinish(masks,ids,memo)){selected=ids.map(id=>makePiece(SHAPES[id]));break}
+  }
+  pieces=selected||fallbackDealTray();
   renderTray();
 }
 function pieceGrid(p,size,cls){
