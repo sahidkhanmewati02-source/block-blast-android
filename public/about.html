@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#11152f"><title>SK STUDIO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;background:radial-gradient(circle at top,#293b73,#10152e 65%);color:#f5f7ff;font:16px/1.65 system-ui,Arial,sans-serif}.wrap{max-width:760px;margin:auto}.top{display:flex;align-items:center;gap:12px;margin-bottom:22px}.brand{font-weight:800;color:#ffd34d;letter-spacing:.08em}.card{background:#1c2445;border:1px solid #7e9cff66;border-radius:20px;padding:clamp(20px,5vw,36px);box-shadow:0 16px 45px #0005}h1{margin:0 0 8px;color:#ffd34d;font-size:clamp(27px,6vw,38px)}.updated{color:#aebce7;font-size:13px;margin-bottom:24px}.content{overflow-wrap:anywhere}.content h1,.content h2,.content h3{color:#ffe08a;margin-top:1.3em}.content a{color:#8ddcff}.content p{white-space:pre-wrap}.content li{margin:6px 0}footer{margin-top:18px;text-align:center;color:#b5c1e8;font-size:12px}a{color:#9bdcff}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script></head>
+<body><main class="wrap"><div class="top"><div class="brand">SK STUDIO</div></div><article class="card"><h1 id="title">Loading…</h1><div class="updated" id="updated"></div><section class="content" id="content">Loading content…</section></article><footer>SUPER BLOCK BLAST · Presented by SK STUDIO</footer></main>
+<script>
+const PROJECT_ID = "YOUR_FIREBASE_PROJECT_ID"; // Replace with your Firebase project ID
+const API_KEY = "YOUR_FIREBASE_WEB_API_KEY"; // Public web API key; Firestore rules protect writes
+const DOC_URL = id => `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/content/${id}`;
+const CACHE_PREFIX = "sbb_firestore_content_v1_";
+const DEFAULTS = {
+ about: {title:"About Us",body:"# Privacy Policy\n\n**Edit in admin panel before publishing — not legal advice.**\n\nSUPER BLOCK BLAST is a casual puzzle game presented by SK STUDIO. The game stores your best score, current game progress (board, pieces and score), and sound preference locally on your device using browser storage.\n\nThe game itself does not ask for your name, phone number, email address, precise location, contacts or payment information, and does not itself collect personal information.\n\nThe game may display advertising, including Google AdMob ads, if enabled in a release. Advertising providers may collect device or advertising identifiers and use data under their own privacy policies and settings. Please review Google's advertising and privacy information.\n\nUninstalling the app or clearing its storage may remove locally saved progress. If you open external links, those third-party services have their own terms and privacy policies.\n\nFor questions, use the Contact details published in the game.\n\nLast updated: December 10, 2026."},
+ terms: {title:"Terms of Service",body:"# Terms of Service\n\n**Edit in admin panel before publishing — not legal advice.**\n\nBy using SUPER BLOCK BLAST, you agree to use the game lawfully and not to disrupt, reverse engineer, exploit or interfere with the game or its services except where applicable law permits.\n\nThe game is provided for entertainment. Your score and current game may be saved locally on your device. Local data can be lost if app data is cleared, the app is uninstalled, or the device is reset.\n\nThe game may display advertisements and links to third-party services. Third-party services are governed by their own terms and policies.\n\nFeatures and availability may change. To the extent permitted by law, the game is provided on an as-available basis without a guarantee of uninterrupted or error-free operation. Nothing in these terms limits rights that cannot legally be limited.\n\nThese terms are subject to applicable laws of India. Contact SK STUDIO using the details published in the game.\n\nLast updated: December 10, 2026."},
+ about: {title:"About Us",body:"# SUPER BLOCK BLAST\n\nSUPER BLOCK BLAST is a casual block puzzle game presented by **SK STUDIO**. Place blocks, clear complete rows and columns, and beat your best score.\n\nThank you for playing and supporting SK STUDIO."},
+ licenses: {title:"Open Source Licenses",body:"# Open Source Licenses\n\nThis application uses Flutter, the Flutter WebView plugin and other open-source packages. Each component remains subject to its respective license and copyright notices.\n\nThe app's Open Source Licenses screen on Android may also be used to review notices for bundled Flutter dependencies. Add a complete, release-specific third-party notices list here before publishing."},
+ contact: {title:"Contact Us",supportEmail:"",website:""},
+ share: {message:"Play SUPER BLOCK BLAST by SK STUDIO! Beat my best score.",url:""},
+ social: {tiktok:"",discord:"",x:"",facebook:"",youtube:"",other:""},
+ app: {name:"Super Block Blast",version:"1.0.0",developer:"SK Studio",iconUrl:""}
+};
+function unquote(v){if(!v)return "";if(v.stringValue!==undefined)return v.stringValue;if(v.mapValue)return Object.fromEntries(Object.entries(v.mapValue.fields||{}).map(([k,x])=>[k,unquote(x)]));if(v.arrayValue)return (v.arrayValue.values||[]).map(unquote);return "";}
+function decodeDoc(doc){const o={};for(const [k,v] of Object.entries(doc.fields||{}))o[k]=unquote(v);return o;}
+async function getContent(id){
+ const cached=(()=>{try{return JSON.parse(localStorage.getItem(CACHE_PREFIX+id)||"null")}catch(_){return null}})();
+ const fallback=DEFAULTS[id]||{};
+ if(PROJECT_ID==="YOUR_FIREBASE_PROJECT_ID")return cached||fallback;
+ try{
+  const r=await fetch(DOC_URL(id)+(API_KEY&&API_KEY!=="YOUR_FIREBASE_WEB_API_KEY"?"?key="+encodeURIComponent(API_KEY):""),{cache:"no-store"});
+  if(!r.ok)throw Error("Firestore "+r.status);
+  const doc=decodeDoc(await r.json());
+  const value={...fallback,...doc};
+  try{localStorage.setItem(CACHE_PREFIX+id,JSON.stringify(value))}catch(_){}
+  return value;
+ }catch(e){return cached||fallback;}
+}
+
+const PAGE_ID="about";
+(async()=>{const d=await getContent(PAGE_ID);document.title=(d.title||"SK STUDIO")+" | SK STUDIO";document.getElementById("title").textContent=d.title||"SK STUDIO";document.getElementById("updated").textContent=d.updatedAt?"Last updated: "+new Date(d.updatedAt).toLocaleString():"";const body=d.body||"Content will be added soon.";const html=window.marked?marked.parse(body):body.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])).replace(/\n/g,"<br>");document.getElementById("content").innerHTML=DOMPurify.sanitize(html,{USE_PROFILES:{html:true}});})();
+</script></body></html>
