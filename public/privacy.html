@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11152f">
+<title>SUPER BLOCK BLAST — Privacy Policy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;background:#10152e;color:#f4f6ff;font:16px/1.65 system-ui,Arial}
+main{max-width:820px;margin:auto;padding:22px;border:1px solid #829cff66;border-radius:16px;background:#1c2445}
+h1{margin:0 0 8px;color:#ffd34d;font-size:clamp(25px,6vw,36px)}p{color:#c8d3f1;margin:0 0 18px}#policy{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+small{display:block;margin-top:24px;color:#aebde5}
+</style>
+</head>
+<body><main>
+<h1 id="title">SUPER BLOCK BLAST — Privacy Policy</h1>
+<p>Presented by SK STUDIO</p>
+<div id="policy">Loading the latest privacy policy…</div>
+<small id="status">The latest saved policy is shown when available. Previously loaded text is available offline.</small>
+</main>
+<script>
+(async function(){
+ const API="https://firestore.googleapis.com/v1/projects/block-blast-control/databases/(default)/documents/content/privacy?key=AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c";
+ const CACHE="bb_public_privacy_cache_v1";
+ const host=document.getElementById("policy"),title=document.getElementById("title"),status=document.getElementById("status");
+ function show(data,offline){
+  const fields=data&&data.fields||{};
+  const body=fields.body&&fields.body.stringValue||fields.text&&fields.text.stringValue||"";
+  const heading=fields.title&&fields.title.stringValue||"SUPER BLOCK BLAST — Privacy Policy";
+  if(body){host.textContent=body.replace(/\\n/g,"\n").replace(/\r\n?/g,"\n");title.textContent=heading;}
+  status.textContent=offline?"Showing the last saved policy (offline).":"Latest policy from SK STUDIO.";
+ }
+ try{const cached=JSON.parse(localStorage.getItem(CACHE)||"null");if(cached)show(cached,true)}catch(e){}
+ try{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+  let response;try{response=await fetch(API,{cache:"no-store",signal:controller.signal})}finally{clearTimeout(timer)}
+  if(!response.ok)throw new Error("Policy request failed: "+response.status);
+  const data=await response.json();localStorage.setItem(CACHE,JSON.stringify(data));show(data,false);
+ }catch(e){if(!host.textContent||host.textContent==="Loading the latest privacy policy…")host.textContent="The privacy policy is temporarily unavailable. Please try again when you are online.";status.textContent="Could not refresh the policy. Any previously saved copy remains available.";}
+})();
+</script></body></html>
