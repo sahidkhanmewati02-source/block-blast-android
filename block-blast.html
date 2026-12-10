@@ -405,10 +405,19 @@ function resetModalLayers(){
  if(more){more.style.pointerEvents="";more.style.visibility="";more.style.opacity="";}
 }
 function openSettings(){
+ // Close any other modal directly; never call skHide() here because
+ // closeMoreSettings() may route back to openSettings() and recurse.
+ const more=$("moreSettingsModal");
+ if(more){
+  more.classList.remove("show");more.style.display="none";
+  more.setAttribute("aria-hidden","true");
+  more.style.pointerEvents="";more.style.visibility="";more.style.opacity="";
+ }
+ const legal=$("legalModal");
+ if(legal)legal.style.display="none";
  if($("pause").classList.contains("show"))closePause();
  resetModalLayers();
  const home=$("homeSettings");
- skHide();
  home.style.display="flex";home.classList.add("show");home.setAttribute("aria-hidden","false");
  $("homeSound").textContent="Sound: "+(AU.on?"On":"Off");
 }
