@@ -768,6 +768,7 @@ function save(){
       sc:score,st:streak,ms:miss,rr:revivesRemaining,ru:revivesUsed}));
   }catch(e){}
 }
+window.saveBlockBlastProgress=save;
 function readSaved(){
   try{
     const d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
