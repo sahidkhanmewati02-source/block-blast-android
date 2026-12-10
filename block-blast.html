@@ -158,6 +158,20 @@ body{
 #tap{margin-top:30px;font-size:15px;font-weight:900;letter-spacing:3px;color:#fff;opacity:0;pointer-events:none}
 #tap.show{opacity:1;animation:blink 1.2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
+
+/* SK Studio dynamic hub */
+#skStudio{position:fixed;inset:0;z-index:220;display:none;align-items:center;justify-content:center;background:rgba(20,20,28,.92);padding:18px}
+#skStudio.show{display:flex}
+#skStudio .sk-panel{width:min(94vw,440px);max-height:86vh;overflow:auto;border:2px solid #a8b7ff;border-radius:18px;padding:18px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}
+#skStudio h2{margin:0 0 8px;color:#ffd34d;font-size:27px}
+#skStudio h3{margin:18px 0 8px;color:#ffe08a;font-size:17px}
+#skStudio p{margin:6px 0;color:#eee;line-height:1.4;white-space:pre-wrap}
+#skStudio .sk-list{display:grid;gap:8px}
+#skStudio .sk-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:10px;background:#ffffff18;border:1px solid #ffffff25}
+#skStudio .sk-item b{display:block}
+#skStudio .sk-badge{font-size:10px;font-weight:900;color:#222;background:#ffd34d;padding:3px 6px;border-radius:5px;margin-left:5px}
+#skStudio .sk-item a{color:#9fe4ff;font-weight:800;text-decoration:none;white-space:nowrap}
+#skStudio .sk-close{margin-top:16px}
 </style>
 </head>
 <body>
@@ -177,8 +191,19 @@ body{
 
 <div id="pause"><div class="card">
   <h2>Paused</h2>
-  <div class="btns"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">Restart</button><button class="btn ghost" id="snd">Sound: On</button></div>
+  <div class="btns"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">Restart</button><button class="btn ghost" id="snd">Sound: On</button><button class="btn gold" id="openSKStudio">SK Studio</button></div>
 </div></div>
+<div id="skStudio" aria-modal="true" role="dialog">
+ <div class="sk-panel">
+  <h2 id="skTitle">SK Studio</h2>
+  <p id="skAbout">Welcome to SK Studio.</p>
+  <h3>Games & Promoted Apps</h3><div class="sk-list" id="skPromoList"></div>
+  <h3>Useful Links</h3><div class="sk-list" id="skLinksList"></div>
+  <h3>Information</h3><div class="sk-list" id="skInfoList"></div>
+  <button class="btn sk-close" id="skClose">Close</button>
+ </div>
+</div>
+
 
 <div id="hand"></div>
 <div id="splash" class="show">
@@ -217,6 +242,62 @@ const AD_CONFIG={
   gameOverAdUrl:"",    // Optional extra ad opened when player taps "Play" on the match-end screen
   maxRevives:3,        // Revives per run
   reviveFallbackMs:6000// Safety timeout: revive is granted anyway if the ad never confirms (e.g. popup blocked)
+};
+
+/* ===== SK STUDIO: Firebase live config + offline cache ===== */
+const SK_FIREBASE_URL="https://block-blast-control-default-rtdb.asia-southeast1.firebasedatabase.app";
+const SK_CONFIG_PATH="sk_studio_config";
+const SK_CACHE_KEY="sk_studio_config_cache";
+let SK_CONFIG={};
+function skSafeUrl(v){try{const u=new URL(String(v||""),location.href);return ["https:","http:"].includes(u.protocol)?u.href:""}catch(e){return ""}}
+function skNode(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=String(txt);return n}
+function skAddLink(list,item){
+ if(!item||item.active===false)return;
+ const row=skNode("div","sk-item"),left=skNode("div","");
+ const title=skNode("b","",item.title||item.name||item.label||"Open");
+ if(item.badge||item.featured||item.promoted)title.appendChild(skNode("span","sk-badge",item.badge||(item.promoted?"PROMOTED":item.featured?"FEATURED":"NEW")));
+ left.appendChild(title);if(item.description)left.appendChild(skNode("small","",item.description));
+ const a=skNode("a","",item.button_text||"Open"),url=skSafeUrl(item.url||item.link||item.web_url);
+ if(url){a.href=url;a.target="_blank";a.rel="noopener noreferrer"}else{a.href="#";a.addEventListener("click",e=>e.preventDefault())}
+ row.append(left,a);list.appendChild(row);
+}
+function skRenderConfig(){
+ const c=SK_CONFIG||{};$("skTitle").textContent=c.studio_name||"SK Studio";$("skAbout").textContent=c.about||c.description||"Welcome to SK Studio.";
+ const promos=$("skPromoList"),links=$("skLinksList"),info=$("skInfoList");promos.replaceChildren();links.replaceChildren();info.replaceChildren();
+ const sorted=a=>(Array.isArray(a)?a:Object.values(a||{})).filter(Boolean).sort((x,y)=>(Number(x.order)||999)-(Number(y.order)||999));
+ sorted(c.promo_apps).forEach(x=>skAddLink(promos,x));sorted(c.custom_links).forEach(x=>skAddLink(links,x));
+ [["Privacy Policy",c.privacy_policy_url||c.privacy_policy],["Terms & Conditions",c.terms_url||c.terms],["Contact",c.contact_url||c.contact],["About",c.about_url]].forEach(([t,v])=>{if(v){const row=skNode("div","sk-item"),b=skNode("b","",t),a=skNode("a","","Open");a.href=skSafeUrl(v)||"#";a.target="_blank";a.rel="noopener noreferrer";row.append(b,a);info.appendChild(row)}});
+ if(!promos.children.length)promos.appendChild(skNode("p","","No promoted games available."));
+ if(!links.children.length)links.appendChild(skNode("p","","No custom links available."));
+ if(!info.children.length)info.appendChild(skNode("p","","Information links will appear here."));
+}
+function skShow(){skRenderConfig();$("skStudio").classList.add("show")}
+function skHide(){$("skStudio").classList.remove("show")}
+function skApplyAds(a){
+ if(!a||typeof a!=="object")return;
+ const network=String(a.network||"none").toLowerCase();
+ AD_CONFIG.bannerAdHtml=a.banner_html||a.bannerAdHtml||"";
+ AD_CONFIG.reviveAdUrl=a.revive_url||a.reviveAdUrl||"";
+ AD_CONFIG.gameOverAdUrl=a.interstitial_url||a.gameOverAdUrl||"";
+ if(a.max_revives!=null)AD_CONFIG.maxRevives=Math.max(0,Math.min(5,Number(a.max_revives)||0));
+ if(a.revive_fallback_ms!=null)AD_CONFIG.reviveFallbackMs=Math.max(1000,Math.min(15000,Number(a.revive_fallback_ms)||6000));
+ AD_CONFIG.network=network;AD_CONFIG.bannerEnabled=a.banner_enabled!==false&&network!=="none";
+ AD_CONFIG.reviveEnabled=a.revive_enabled!==false&&network!=="none";
+ AD_CONFIG.interstitialEnabled=a.interstitial_enabled!==false&&network!=="none";initBanner();
+}
+function skApplyConfig(c){if(!c||typeof c!=="object")return;SK_CONFIG=c;if(c.ads_config)skApplyAds(c.ads_config);skRenderConfig()}
+async function loadSKStudioConfig(){
+ try{const cached=JSON.parse(localStorage.getItem(SK_CACHE_KEY)||"null");if(cached)skApplyConfig(cached)}catch(e){}
+ try{
+  const url=SK_FIREBASE_URL.replace(/\/$/,"")+"/"+SK_CONFIG_PATH+".json";
+  const response=await fetch(url+"?ts="+Date.now(),{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("Firebase HTTP "+response.status);
+  const data=await response.json();if(data&&typeof data==="object"){try{localStorage.setItem(SK_CACHE_KEY,JSON.stringify(data))}catch(e){}skApplyConfig(data)}
+ }catch(e){console.warn("SK Studio config offline; using cached/default settings.",e)}
+}
+window.SKAds={
+ showBanner:()=>{if(AD_CONFIG.bannerEnabled!==false)initBanner()},
+ showReviveAd:(onSuccess,onSkip)=>{if(AD_CONFIG.reviveEnabled===false){if(typeof onSkip==="function")onSkip();return}return triggerReviveAd(()=>{if(typeof onSuccess==="function")onSuccess()})},
+ showInterstitial:()=>{if(AD_CONFIG.interstitialEnabled===false)return false;if(AD_CONFIG.gameOverAdUrl){try{window.open(AD_CONFIG.gameOverAdUrl,"_blank","noopener,noreferrer");return true}catch(e){}}try{if(window.PostScoreAdChannel&&typeof window.PostScoreAdChannel.postMessage==="function"){window.PostScoreAdChannel.postMessage("showInterstitial");return true}}catch(e){}return false}
 };
 /* ===== SOUND CONFIG: optional real audio files (mp3/ogg/wav links or data: URLs). Empty = built-in synthesised sounds ===== */
 const SOUND_CONFIG={
@@ -724,6 +805,7 @@ function doRevive(){
 }
 function onWatchAd(){
   if(!reviveOpen||adPending)return;
+  if(AD_CONFIG.reviveEnabled===false){doRevive();return;}
   adPending=true;const tok=adToken;
   const b=$("watchAd");b.disabled=true;b.textContent="Loading ad…";
   adCancel=triggerReviveAd(()=>{
@@ -738,12 +820,14 @@ function giveUp(){
   reviveOpen=false;adPending=false;adToken++;reviveEl.classList.remove("show");gameOver();
 }
 function initBanner(){
-  const html=(AD_CONFIG.bannerAdHtml||"").trim();
-  if(!html)return;
+  bannerEl.replaceChildren();bannerEl.classList.remove("show");
+  if(AD_CONFIG.bannerEnabled===false)return;
+  const html=(AD_CONFIG.bannerAdHtml||"").trim();if(!html)return;
   try{bannerEl.appendChild(document.createRange().createContextualFragment(html));bannerEl.classList.add("show")}catch(e){}
 }
 function playAgain(){
-  if(AD_CONFIG.gameOverAdUrl){try{window.open(AD_CONFIG.gameOverAdUrl,"_blank")}catch(e){}}
+  if(window.SKAds)window.SKAds.showInterstitial();
+  else if(AD_CONFIG.gameOverAdUrl){try{window.open(AD_CONFIG.gameOverAdUrl,"_blank")}catch(e){}}
   start(true); // the crown match-end screen already showed the score
 }
 function countUp(el,target,dur){
@@ -1012,6 +1096,9 @@ document.addEventListener("visibilitychange",()=>{
 function toggleSound(){
   AU.on=!AU.on;try{localStorage.setItem("bb_snd",AU.on?"1":"0")}catch(e){}
   $("snd").textContent="Sound: "+(AU.on?"On":"Off");
+$("openSKStudio").addEventListener("click",skShow);
+$("skClose").addEventListener("click",skHide);
+$("skStudio").addEventListener("click",e=>{if(e.target.id==="skStudio")skHide()});
   if(AU.on){au();startMusic()}else{stopMusic();try{speechSynthesis.cancel()}catch(e){}}
 }
 // ---- Settings (gear) ----
@@ -1107,7 +1194,7 @@ $("snd").textContent="Sound: "+(AU.on?"On":"Off");
 document.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();if(!drag){renderTray()}},120)});
-build();initBanner();layout();boot();
+build();initBanner();layout();loadSKStudioConfig();boot();
 })();
 </script>
 </body>
