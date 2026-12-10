@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -28,9 +30,11 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
-  late final WebViewController controller;
+  late WebViewController controller;
   String? loadError;
   bool _webViewReady = false;
+  bool _loading = false;
+  Timer? _splashFallback;
 
   @override
   void initState() {
@@ -56,19 +60,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<void> _handleBridgeMessage(String raw) async {
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! Map) return;
-      if (decoded['type'] != 'openUrl') return;
-      final rawUrl = decoded['url']?.toString() ?? '';
-      final uri = Uri.tryParse(rawUrl);
+      if (decoded is! Map || decoded['type'] != 'openUrl') return;
+      final uri = Uri.tryParse(decoded['url']?.toString() ?? '');
       if (uri == null || uri.scheme != 'https') return;
       if (uri.host == 'play.google.com' &&
           uri.path == '/store/apps/details' &&
           (uri.queryParameters['id'] ?? '').isNotEmpty) {
-        final packageId = uri.queryParameters['id']!;
         final marketUri = Uri(
           scheme: 'market',
           host: 'details',
-          queryParameters: {'id': packageId},
+          queryParameters: {'id': uri.queryParameters['id']!},
         );
         if (await launchUrl(marketUri, mode: LaunchMode.externalApplication)) {
           return;
@@ -80,8 +81,30 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _hideHtmlSplash() async {
+    if (!_webViewReady) return;
+    try {
+      await controller.runJavaScript(
+        'if (window.bbHideSplash) { window.bbHideSplash(); }',
+      );
+    } catch (error) {
+      debugPrint('Splash hide callback failed: $error');
+    }
+  }
+
+  void _handleMainFrameError(WebResourceError error) {
+    if (error.isForMainFrame == false || !mounted) return;
+    _splashFallback?.cancel();
+    setState(() {
+      _webViewReady = false;
+      _loading = false;
+      loadError = error.description;
+    });
+  }
+
   @override
   void dispose() {
+    _splashFallback?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     if (_webViewReady) {
       controller.runJavaScript(
@@ -94,13 +117,22 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadGame() async {
+    if (_loading) return;
+    _loading = true;
+    _webViewReady = false;
+    _splashFallback?.cancel();
+    if (mounted) {
+      setState(() {
+        loadError = null;
+      });
+    }
+
     controller = WebViewController();
     try {
       await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
       await controller.addJavaScriptChannel(
         'PostScoreAdChannel',
         onMessageReceived: (JavaScriptMessage message) {
-          // Reserved placeholder for the optional post-score ad integration.
           debugPrint('PostScoreAdChannel: ${message.message}');
         },
       );
@@ -110,14 +142,52 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             _handleBridgeMessage(message.message),
       );
       await controller.setBackgroundColor(const Color(0xFF323B78));
+      await controller.setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (String url) {
+            if (!mounted) return;
+            _splashFallback?.cancel();
+            setState(() {
+              _webViewReady = true;
+              _loading = false;
+            });
+            // Exact normal hide event: WebView NavigationDelegate.onPageFinished.
+            _hideHtmlSplash();
+          },
+          onWebResourceError: _handleMainFrameError,
+        ),
+      );
+
+      // Hard fallback: never wait for Firebase, Firestore, sound, or admin config.
+      _splashFallback = Timer(const Duration(seconds: 3), () {
+        if (!mounted) return;
+        if (_webViewReady) {
+          _hideHtmlSplash();
+        } else {
+          debugPrint('3-second startup fallback reached before page finish.');
+          // The local asset is expected to finish loading; expose retry if it did not.
+          setState(() {
+            _loading = false;
+            loadError ??= 'Game page did not finish loading in 3 seconds.';
+          });
+        }
+      });
+
+      // pubspec.yaml declares assets/block-blast.html; build.yml copies the root
+      // block-blast.html into that exact asset path before flutter build.
       await controller.loadFlutterAsset('assets/block-blast.html');
-      _webViewReady = true;
     } catch (error, stack) {
       debugPrint('Block Blast asset load failed: $error');
       debugPrintStack(stackTrace: stack);
-      if (mounted) setState(() => loadError = error.toString());
+      _splashFallback?.cancel();
+      if (mounted) {
+        setState(() {
+          loadError = error.toString();
+          _loading = false;
+          _webViewReady = false;
+        });
+      }
     }
-    if (mounted) setState(() {});
   }
 
   Future<bool> _handleBack() async {
@@ -148,10 +218,20 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Game file load nahi ho payi. App ko rebuild karke dobara install karein.\\n\\n$loadError',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'Game load nahi ho paya. Internet ki zaroorat nahi hai; retry karein.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.white),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: _loading ? null : _loadGame,
+                            child: const Text('RETRY'),
+                          ),
+                        ],
                       ),
                     ),
                   )
