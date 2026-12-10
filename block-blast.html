@@ -188,6 +188,34 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 #moreSettingsModal .sk-badge{font-size:10px;font-weight:900;color:#222;background:#ffd34d;padding:3px 6px;border-radius:5px;margin-left:5px}
 #moreSettingsModal .sk-item a{color:#9fe4ff;font-weight:800;text-decoration:none;white-space:nowrap}
 #moreSettingsModal .sk-close{margin-top:16px}#legalModal{display:none}#legalModal[style*="display: block"]{display:block!important}#legalModal #skPolicyText{max-height:65vh;overflow:auto;white-space:pre-line;line-height:1.55}
+
+/* ===== Firestore Promoted Apps / More Games ===== */
+#homeMoreGames{display:none;position:relative}
+#homeMoreGames.show{display:block}
+#homeMoreGames .app-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-left:7px;border-radius:999px;background:#e53935;color:#fff;font-size:12px;line-height:1;font-weight:1000}
+#homePromoWrap{display:none;flex:none;width:100%;max-width:560px;padding:0 2px 4px}
+#homePromoWrap.show{display:block}
+#homePromoHeading{margin:0 0 7px 3px;color:#fff;font-size:12px;font-weight:1000;letter-spacing:1.6px;text-align:left}
+#homePromoList{display:flex;gap:13px;overflow-x:auto;overflow-y:hidden;padding:2px 3px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+#homePromoList::-webkit-scrollbar{display:none}
+.home-promo-item{flex:0 0 68px;width:68px;min-width:0;padding:0;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font:inherit}
+.home-promo-icon{width:56px;height:56px;flex:none;object-fit:cover;border-radius:14px;background:#1b2b50;border:1px solid #ffffff55;box-shadow:0 3px 8px #0004}
+.home-promo-placeholder{width:56px;height:56px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#536da8,#27385f);font-size:25px;border:1px solid #ffffff55}
+.home-promo-name{display:block;width:68px;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:11px;line-height:1.15;font-weight:900;color:#fff}
+#moreGamesModal{position:fixed;inset:0;z-index:120000;display:none;flex-direction:column;gap:12px;padding:max(env(safe-area-inset-top),16px) 14px max(env(safe-area-inset-bottom),14px);background:radial-gradient(circle at 50% 8%,#526aa4 0%,#303e68 45%,#17213d 100%);color:#fff}
+#moreGamesModal.show{display:flex}
+.more-games-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.more-games-header h2{margin:0;color:#ffe08a;font-size:24px;font-weight:1000}
+#closeMoreGames{width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17264d88;color:#fff;font-size:28px;line-height:1;cursor:pointer}
+#moreGamesGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;overflow-y:auto;min-height:0;padding:2px 2px 18px;overscroll-behavior:contain}
+.more-game-card{min-width:0;padding:13px 10px 12px;border-radius:16px;background:linear-gradient(145deg,#293e70,#18294f);border:1px solid #ffffff40;box-shadow:0 5px 12px #0003;display:flex;flex-direction:column;align-items:center;text-align:center}
+.more-game-icon{width:64px;height:64px;object-fit:cover;border-radius:16px;background:#101a34;border:1px solid #ffffff55}
+.more-game-placeholder{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#536da8,#27385f);font-size:29px}
+.more-game-card h3{width:100%;margin:9px 0 4px;color:#fff;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.more-game-card p{width:100%;min-height:34px;margin:0 0 10px;color:#dce6ff;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.more-game-install{width:100%;margin-top:auto;padding:9px 8px;border:0;border-radius:9px;background:linear-gradient(180deg,#7bd93f,#55bb2c);box-shadow:0 3px 0 #327a1b;color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer}
+@media(max-width:360px){#moreGamesModal{padding-left:10px;padding-right:10px}#moreGamesGrid{gap:8px}.more-game-card{padding:10px 7px}.more-game-icon,.more-game-placeholder{width:56px;height:56px}.more-games-header h2{font-size:21px}}
+
 </style>
 </head>
 <body>
@@ -204,7 +232,8 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 <div id="homeScreen" aria-label="Game Home Screen">
  <div class="home-top"><div class="home-best"><span data-crown></span><span>BEST <b id="homeBest">0</b></span></div><button id="homeGear" aria-label="Settings"><span data-gear></span></button></div>
  <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">SUPER<br><span>BLOCK BLAST</span></div><div class="home-brand">PRESENTS BY SK STUDIO</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
- <div class="home-actions"><button class="home-action" id="homePlay">▶ &nbsp; PLAY</button><button class="home-action secondary" id="homeContinue" style="display:none">↻ &nbsp; CONTINUE</button></div></div>
+ <div class="home-actions"><button class="home-action" id="homePlay">▶ &nbsp; PLAY</button><button class="home-action secondary" id="homeContinue" style="display:none">↻ &nbsp; CONTINUE</button><button class="home-action secondary" id="homeMoreGames">🎮 &nbsp; MORE GAMES <span class="app-count" id="homeMoreGamesCount">0</span></button></div></div>
+ <div id="homePromoWrap"><div id="homePromoHeading">OUR APPS</div><div id="homePromoList" aria-label="Promoted apps"></div></div>
  </div>
 </div>
 <div id="homeSettings"><div class="card"><h2>Settings</h2><p>Game preferences and SK Studio information</p><div class="btns"><button class="btn" id="homeSound">Sound: On</button><button class="btn gold" id="homeMoreSettings">More Settings</button><button class="btn ghost" id="homeSettingsClose">Close</button></div></div></div>
@@ -216,6 +245,10 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
   <h2>Paused</h2>
   <div class="btns"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">Restart</button><button class="btn ghost" id="snd">Sound: On</button><button class="btn gold" id="openSKStudio">SK Studio</button></div>
 </div></div>
+<div id="moreGamesModal" aria-modal="true" role="dialog" aria-hidden="true">
+ <div class="more-games-header"><h2>More Games / Our Apps</h2><button id="closeMoreGames" type="button" aria-label="Close">×</button></div>
+ <div id="moreGamesGrid"></div>
+</div>
 <div id="moreSettingsModal" aria-modal="true" role="dialog">
  <div class="sk-panel" id="skPanel">
   <div id="skMainView">
@@ -297,6 +330,80 @@ const AD_CONFIG={
 const SK_FIREBASE_URL="https://block-blast-control-default-rtdb.asia-southeast1.firebasedatabase.app";
 const SK_CONFIG_PATH="sk_studio_config";
 const SK_CACHE_KEY="sk_studio_config_cache";
+const BB_FIRESTORE_PROJECT_ID="block-blast-control";
+const BB_FIRESTORE_API_KEY="AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c";
+const BB_APPS_CACHE_KEY="bb_promoted_apps_cache";
+let BB_PROMOTED_APPS=[];
+function bbFirestoreValue(value){
+ if(!value||typeof value!=="object")return null;
+ if(Object.prototype.hasOwnProperty.call(value,"stringValue"))return value.stringValue;
+ if(Object.prototype.hasOwnProperty.call(value,"integerValue"))return Number(value.integerValue);
+ if(Object.prototype.hasOwnProperty.call(value,"doubleValue"))return Number(value.doubleValue);
+ if(Object.prototype.hasOwnProperty.call(value,"booleanValue"))return value.booleanValue;
+ if(Object.prototype.hasOwnProperty.call(value,"timestampValue"))return value.timestampValue;
+ return null;
+}
+function bbAppFromFirestore(doc){
+ const fields=doc.fields||{},value=k=>bbFirestoreValue(fields[k]);
+ return {id:String(doc.name||"").split("/").pop(),name:String(value("name")||""),link:String(value("link")||""),description:String(value("description")||""),icon:String(value("icon")||""),order:Number(value("order")||0),visible:value("visible")!==false};
+}
+function bbNormalizePlayLink(value){
+ const raw=String(value||"").trim();
+ if(/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/.test(raw))return "https://play.google.com/store/apps/details?id="+encodeURIComponent(raw);
+ try{const url=new URL(raw);if(url.protocol==="https:"&&url.hostname==="play.google.com"&&url.pathname==="/store/apps/details"&&url.searchParams.get("id"))return url.href;}catch(e){}
+ return "";
+}
+function bbSafeAppIcon(value){
+ const raw=String(value||"").trim();
+ if(/^data:image\/(?:png|webp|jpeg);base64,[a-z0-9+/=]+$/i.test(raw))return raw;
+ try{const url=new URL(raw);if(url.protocol==="https:")return url.href;}catch(e){}
+ return "";
+}
+function bbAppendAppIcon(parent,app,large=false){
+ const src=bbSafeAppIcon(app.icon);
+ if(src){const img=skNode("img",large?"more-game-icon":"home-promo-icon");img.alt=app.name+" icon";img.loading="lazy";img.src=src;img.onerror=()=>{const fallback=skNode("span",large?"more-game-placeholder":"home-promo-placeholder","🎮");img.replaceWith(fallback)};parent.appendChild(img);}
+ else parent.appendChild(skNode("span",large?"more-game-placeholder":"home-promo-placeholder","🎮"));
+}
+function bbOpenPlayStore(app){
+ const url=bbNormalizePlayLink(app&&app.link);if(!url)return;
+ try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"openUrl",url}));return;}}catch(e){}
+ window.open(url,"_blank");
+}
+function bbVisibleApps(){return BB_PROMOTED_APPS.filter(app=>app&&app.visible!==false&&app.name&&bbNormalizePlayLink(app.link)).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));}
+function bbRenderPromotedApps(){
+ const apps=bbVisibleApps(),wrap=$("homePromoWrap"),button=$("homeMoreGames"),count=$("homeMoreGamesCount"),row=$("homePromoList");
+ if(!wrap||!button||!row)return;
+ wrap.classList.toggle("show",apps.length>0);button.classList.toggle("show",apps.length>0);count.textContent=String(apps.length);row.replaceChildren();
+ apps.forEach(app=>{const item=skNode("button","home-promo-item");item.type="button";item.setAttribute("aria-label","Open "+app.name+" in Google Play");bbAppendAppIcon(item,app,false);item.appendChild(skNode("span","home-promo-name",app.name));item.addEventListener("click",()=>bbOpenPlayStore(app));row.appendChild(item);});
+ if($("moreGamesModal").classList.contains("show"))bbRenderMoreGames();
+}
+function bbRenderMoreGames(){
+ const host=$("moreGamesGrid");if(!host)return;host.replaceChildren();
+ bbVisibleApps().forEach(app=>{
+  const card=skNode("article","more-game-card");bbAppendAppIcon(card,app,true);card.appendChild(skNode("h3","",app.name));card.appendChild(skNode("p","",app.description||"Discover this app on Google Play."));
+  const install=skNode("button","more-game-install","Install");install.type="button";install.addEventListener("click",()=>bbOpenPlayStore(app));card.appendChild(install);host.appendChild(card);
+ });
+}
+function bbOpenMoreGames(){
+ bbRenderMoreGames();const modal=$("moreGamesModal");modal.classList.add("show");modal.setAttribute("aria-hidden","false");
+}
+function bbCloseMoreGames(){const modal=$("moreGamesModal");modal.classList.remove("show");modal.setAttribute("aria-hidden","true");}
+window.bbHandleAndroidBack=function(){
+ const games=$("moreGamesModal");if(games&&games.classList.contains("show")){bbCloseMoreGames();return true;}
+ const settings=$("moreSettingsModal");if(settings&&settings.classList.contains("show")){closeMoreSettings();return true;}
+ const homeSettings=$("homeSettings");if(homeSettings&&homeSettings.classList.contains("show")){closeSettings();return true;}
+ return false;
+};
+function bbLoadPromotedApps(){
+ try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"[]");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(e){}
+ const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/apps?pageSize=100&key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
+ fetch(url,{method:"GET",cache:"no-store"}).then(response=>{if(!response.ok)throw new Error("Firestore apps read failed: "+response.status);return response.json();}).then(data=>{
+  const apps=Array.isArray(data.documents)?data.documents.map(bbAppFromFirestore):[];
+  BB_PROMOTED_APPS=apps;
+  try{localStorage.setItem(BB_APPS_CACHE_KEY,JSON.stringify(apps));}catch(e){}
+  bbRenderPromotedApps();
+ }).catch(error=>{console.warn("Promoted apps offline; using last cached list.",error);bbRenderPromotedApps();});
+}
 let SK_CONFIG={};
 function skSafeUrl(v){try{const u=new URL(String(v||""),location.href);return ["https:","http:"].includes(u.protocol)?u.href:""}catch(e){return ""}}
 function skNode(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=String(txt);return n}
@@ -312,11 +419,8 @@ function skAddLink(list,item){
  if(url){a.href=url;a.target="_blank";a.rel="noopener noreferrer"}else{a.href="#";a.addEventListener("click",e=>e.preventDefault())}
  row.append(left,a);list.appendChild(row);
 }
-function skRenderHomePromos(){
- const host=$("homePromoList");if(!host)return;host.replaceChildren();const raw=SK_CONFIG.promo_apps,configured=Array.isArray(raw)?raw:Object.values(raw||{});const items=configured.filter(x=>x&&x.active!==false).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999));
- const fallback=[{title:"SK ESPORTS",description:"Tournaments, updates & more",url:"https://sahidkhanmewati02-source.github.io/sk-esports-web/",badge:"VISIT"},{title:"MORE GAMES",description:"Explore SK Studio games",url:"https://github.com/sahidkhanmewati02-source/block-blast-android",badge:"GAMES"}];
- (items.length?items:fallback).forEach(item=>{const a=skNode("a","home-promo"),url=skSafeUrl(item.url||item.link||item.web_url);a.href=url||"#";if(url){a.target="_blank";a.rel="noopener noreferrer"}else a.addEventListener("click",e=>e.preventDefault());const badge=item.badge||(item.promoted?"PROMOTED":item.featured?"FEATURED":"");if(badge)a.appendChild(skNode("em","",badge));a.appendChild(skNode("b","",item.title||item.name||"Open"));if(item.description)a.appendChild(skNode("small","",item.description));host.appendChild(a)});
-}
+function skRenderHomePromos(){bbRenderPromotedApps();}
+
 function skPolicyFallback(kind){
  if(kind==="privacy")return [
   "SUPER BLOCK BLAST — PRIVACY POLICY",
@@ -1248,7 +1352,7 @@ function intro(){
   },TIMING.introRowStart+rowsN*TIMING.introRowStep+TIMING.introBurstDelay);
   later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;introActive=false;startMusic();save()},TIMING.introRowStart+(rowsN-1)*TIMING.introRowStep+TIMING.introFinishDelay);
 }
-function showHome(saved){homeSaved=saved||null;loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();skRenderHomePromos()}
+function showHome(saved){homeSaved=saved||null;loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();skRenderHomePromos();bbRenderPromotedApps()}
 function leaveHome(){document.body.classList.remove("home")}
 function beginNewGame(){leaveHome();homeSaved=null;start(true)}
 function continueSavedGame(){const saved=homeSaved;if(!saved)return;leaveHome();start(false);if(!applySaved(saved))start(true);homeSaved=null}
@@ -1510,7 +1614,7 @@ $("again").addEventListener("click",playAgain);
 $("watchAd").addEventListener("click",onWatchAd);
 $("giveUp").addEventListener("click",giveUp);
 $("gear").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openSettings()});
-$("homePlay").addEventListener("click",beginNewGame);$("homeContinue").addEventListener("click",continueSavedGame);
+$("homePlay").addEventListener("click",beginNewGame);$("homeContinue").addEventListener("click",continueSavedGame);\n$("homeMoreGames").addEventListener("click",bbOpenMoreGames);$("closeMoreGames").addEventListener("click",bbCloseMoreGames);$("moreGamesModal").addEventListener("click",e=>{if(e.target===$("moreGamesModal"))bbCloseMoreGames()});
 $("homeGear").onclick=e=>{e.preventDefault();e.stopPropagation();openSettings()};
 $("homeSettingsClose").onclick=e=>{e.preventDefault();e.stopPropagation();closeSettings()};
 $("homeMoreSettings").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openMoreSettings(true)});
@@ -1524,10 +1628,17 @@ $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start(true)});
 $("snd").addEventListener("click",toggleSound);
 $("snd").textContent="Sound: "+(AU.on?"On":"Off");
-document.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
+let bbPromoTouchX=0,bbPromoScroll=0,bbGamesTouchY=0,bbGamesScroll=0;
+$("homePromoList").addEventListener("touchstart",e=>{if(e.touches.length){bbPromoTouchX=e.touches[0].clientX;bbPromoScroll=$("homePromoList").scrollLeft;}},{passive:true});
+$("moreGamesGrid").addEventListener("touchstart",e=>{if(e.touches.length){bbGamesTouchY=e.touches[0].clientY;bbGamesScroll=$("moreGamesGrid").scrollTop;}},{passive:true});
+document.addEventListener("touchmove",e=>{
+ if(e.target.closest("#homePromoList")){if(e.touches.length)$("homePromoList").scrollLeft=bbPromoScroll-(e.touches[0].clientX-bbPromoTouchX);e.preventDefault();return;}
+ if(e.target.closest("#moreGamesGrid")){if(e.touches.length)$("moreGamesGrid").scrollTop=bbGamesScroll-(e.touches[0].clientY-bbGamesTouchY);e.preventDefault();return;}
+ e.preventDefault();
+},{passive:false});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();if(!drag){renderTray()}},120)});
-build();initBanner();layout();loadSKStudioConfig();boot();
+build();initBanner();layout();loadSKStudioConfig();bbLoadPromotedApps();boot();
 })();
 </script>
 </body>
