@@ -297,9 +297,75 @@ function skRenderHomePromos(){
  (items.length?items:fallback).forEach(item=>{const a=skNode("a","home-promo"),url=skSafeUrl(item.url||item.link||item.web_url);a.href=url||"#";if(url){a.target="_blank";a.rel="noopener noreferrer"}else a.addEventListener("click",e=>e.preventDefault());const badge=item.badge||(item.promoted?"PROMOTED":item.featured?"FEATURED":"");if(badge)a.appendChild(skNode("em","",badge));a.appendChild(skNode("b","",item.title||item.name||"Open"));if(item.description)a.appendChild(skNode("small","",item.description));host.appendChild(a)});
 }
 function skPolicyFallback(kind){
- return kind==="privacy"
-  ?"SUPER BLOCK BLAST is presented by SK Studio. This game stores gameplay progress and best score on your device using local storage so you can continue playing. The game may request network access to load SK Studio links and settings from Firebase. Any optional external links open third-party websites that have their own privacy practices. SK Studio does not ask players to submit passwords or payment details in this game. If you have a privacy question, use the Contact option provided by SK Studio."
-  :"By playing SUPER BLOCK BLAST, you agree to use the game fairly and not attempt to disrupt, modify, or misuse the game or its services. Game progress and best scores may be stored locally on your device. Optional links and promoted content may lead to third-party services governed by their own terms. The game and its content are provided by SK Studio on an as-available basis. SK Studio may update these terms or game features from time to time.";
+ if(kind==="privacy")return [
+  "SUPER BLOCK BLAST — PRIVACY POLICY",
+  "Presented by SK STUDIO",
+  "",
+  "1. About this game",
+  "SUPER BLOCK BLAST is a casual block puzzle game presented by SK STUDIO. This policy explains what information the game stores or accesses when you play.",
+  "",
+  "2. Information stored on your device",
+  "The game uses your device's local storage to save your best score, current match score, board grid, available pieces and other progress needed for the Continue feature. These game-save values are stored locally in the app/WebView on your device. Clearing app data, browser/WebView storage or uninstalling the app may remove locally saved progress.",
+  "",
+  "3. Firebase settings and links",
+  "When an internet connection is available, the game may request public game configuration from Firebase Realtime Database under the sk_studio_config path. This configuration can include SK STUDIO information, promoted game links, social/contact links, policy text or URLs, and ad settings. The latest configuration is cached in local storage so that previously loaded settings may remain available offline. The game does not use this configuration request as a player account or sign-in system.",
+  "",
+  "4. Advertising and third-party services",
+  "Depending on the configuration enabled by SK STUDIO, the game may display advertising content or open an external advertising link. External websites, ad providers, social networks and other linked services may collect information under their own privacy policies. SK STUDIO does not control the privacy practices of those third parties. Please review their policies before using them.",
+  "",
+  "5. Personal information",
+  "The core puzzle gameplay does not ask you to create an account or enter your name, phone number, email address, password or payment details. Do not send personal or sensitive information through external links unless you have checked who operates that service and why it needs the information.",
+  "",
+  "6. Your choices and data control",
+  "You can stop network access by taking the game offline; online configuration, links and advertising may then be unavailable. You can clear the app's storage through your device settings, but doing so can delete your saved score and match progress. You can choose not to open optional third-party links or ads.",
+  "",
+  "7. Children's privacy",
+  "The game is not designed to request personal information from children. Parents or guardians should supervise children's use of the game and any external links or advertising. If you believe personal information has been provided to SK STUDIO through a service it controls, contact SK STUDIO using the contact link shown in the game.",
+  "",
+  "8. Security and changes",
+  "Reasonable care is taken in maintaining the game, but no local device or internet transmission can be guaranteed completely secure. This policy may be updated when game features, services or applicable requirements change. The latest version will be shown in the game or through an SK STUDIO policy link.",
+  "",
+  "9. Contact",
+  "For privacy questions or requests, use the Contact Us link shown in More Settings (when configured) or the official SK STUDIO contact/social link published with the game.",
+  "",
+  "Last updated: 10 December 2026"
+ ].join("\\n");
+ return [
+  "SUPER BLOCK BLAST — TERMS OF SERVICE",
+  "Presented by SK STUDIO",
+  "",
+  "1. Agreement",
+  "By opening or playing SUPER BLOCK BLAST, you agree to these terms. If you do not agree, stop using the game.",
+  "",
+  "2. Permitted use",
+  "You may use the game for personal, non-commercial entertainment. Play fairly and do not cheat, exploit bugs, interfere with the game or its services, attempt unauthorised access, distribute malware, or use the game in a way that violates applicable law or another person's rights.",
+  "",
+  "3. Game progress",
+  "Scores, the current board, available pieces and Continue progress are saved locally on your device. You are responsible for keeping your device and its app data safe. Clearing storage, reinstalling the app, changing devices or a device failure may cause saved progress to be lost. SK STUDIO does not promise cloud backup or recovery of local game progress.",
+  "",
+  "4. Updates and availability",
+  "SK STUDIO may change, update, suspend or discontinue game features, configuration, links or availability when reasonably needed. Some online features, configuration, promotions or ads require an internet connection and may not always be available.",
+  "",
+  "5. Advertising and external links",
+  "The game may show ads or provide links to third-party websites, apps, social networks or services. Those services are operated independently and may have separate terms, charges and privacy policies. SK STUDIO is not responsible for third-party content, products, services, availability or policies. Use external services at your own discretion.",
+  "",
+  "6. Intellectual property",
+  "The game, its design, branding, graphics, sounds and other materials are owned by or used by SK STUDIO under applicable rights. You may not copy, sell, redistribute, modify or commercially exploit the game or its materials without prior permission, except where the law permits.",
+  "",
+  "7. No guarantee",
+  "The game is provided on an as-available basis. To the extent permitted by applicable law, SK STUDIO makes no promise that the game will always be uninterrupted, error-free, compatible with every device or that saved progress will never be lost.",
+  "",
+  "8. Liability",
+  "To the extent permitted by applicable law, SK STUDIO will not be responsible for indirect or incidental loss arising from use of the game, loss of locally stored progress, network failure, device issues or third-party services. Nothing in these terms excludes rights or liabilities that cannot legally be excluded.",
+  "",
+  "9. Suspension and changes to these terms",
+  "Use that breaches these terms or harms the game, other players or its services may be restricted. SK STUDIO may revise these terms as the game changes. Continued use after an updated version is made available means you accept the revised terms, to the extent permitted by law.",
+  "",
+  "10. Governing law and contact",
+  "These terms are subject to applicable laws of India. Any dispute will be handled by the competent courts under applicable law. For questions, use the Contact Us link shown in More Settings (when configured) or the official SK STUDIO contact/social link published with the game.",
+  "",
+  "Last updated: 10 December 2026"
+ ].join("\\n");
 }
 function skOpenPolicy(kind){
  const c=SK_CONFIG||{},isPrivacy=kind==="privacy";
@@ -310,7 +376,7 @@ function skOpenPolicy(kind){
  if(url&&/^https?:\/\//i.test(candidate)){window.open(url,"_blank","noopener,noreferrer");return}
  const customText=isPrivacy?(c.privacy_policy_text||c.privacy_policy_content):(c.terms_text||c.terms_content);
  $("skPolicyTitle").textContent=title;
- $("skPolicyText").textContent=(typeof customText==="string"&&customText.trim())?customText:(candidate&&!url?candidate:skPolicyFallback(kind));
+ $("skPolicyText").textContent=(typeof customText==="string"&&customText.trim())?customText:(candidate&&!url?candidate:skPolicyFallback(kind));$("skPolicyText").style.whiteSpace="pre-line";
  $("skMainView").style.display="none";$("skPolicyView").style.display="block";
 }
 function skRenderConfig(){
