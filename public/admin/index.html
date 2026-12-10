@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#11152f"><title>SK STUDIO Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10152e;color:#f4f6ff;font:15px/1.5 system-ui,Arial;padding:20px 14px 50px}.wrap{max-width:1050px;margin:auto}h1,h2{color:#ffd34d}.panel{background:#1c2445;border:1px solid #829cff55;border-radius:16px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}label{display:block;font-weight:700;margin:10px 0 5px}input,textarea,select{width:100%;padding:11px;border:1px solid #7587bb;border-radius:9px;background:#111a36;color:white;font:inherit}textarea{min-height:190px;resize:vertical}button,.link{display:inline-block;padding:10px 16px;border:0;border-radius:9px;background:#5c80f2;color:#fff;font-weight:800;cursor:pointer;text-decoration:none;margin:5px 5px 5px 0}.secondary{background:#35415f}.danger{background:#a84747}.muted{color:#b9c6e8;font-size:13px}.hidden{display:none!important}.tabs{display:flex;flex-wrap:wrap;gap:5px}.tabs button{background:#303c62}.tabs button.active{background:#e49a2a;color:#171b30}.preview{min-height:190px;padding:14px;background:#111a36;border-radius:9px;overflow-wrap:anywhere}.preview a{color:#9bdcff}.preview h1,.preview h2{color:#ffe08a}#status{color:#9fe6b2;min-height:24px}
+
+.apps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.app-admin-card{display:flex;gap:12px;align-items:center;padding:12px;margin:10px 0;border:1px solid #7587bb66;border-radius:12px;background:#111a36}.app-admin-card img,.app-preview img{width:58px;height:58px;object-fit:cover;border-radius:13px;background:#293858}.app-admin-card .meta{flex:1;min-width:0}.app-admin-card .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app-admin-card .meta small{display:block;color:#b9c6e8;overflow-wrap:anywhere}.app-preview{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #7587bb66;border-radius:12px;background:#111a36}.app-preview .sample{display:flex;flex-direction:column;align-items:center;gap:5px;width:74px}.app-preview .sample b{font-size:11px;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app-actions{display:flex;gap:4px;flex-wrap:wrap}.app-actions button{margin:2px;padding:7px 10px}.toggle{display:flex;align-items:center;gap:8px}.toggle input{width:auto}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script></head>
+<body><main class="wrap"><h1>SK STUDIO · Content Admin</h1><p class="muted">Sign in with the one authorized admin account. Public pages are read-only.</p>
+<section id="login" class="panel"><h2>Admin Login</h2><label>Email</label><input id="email" type="email" autocomplete="username"><label>Password</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn">Sign in</button><p id="loginError" class="muted"></p></section>
+<section id="editor" class="hidden"><div class="panel"><b id="signedIn"></b> <button class="secondary" id="logout">Sign out</button><p id="status"></p><div class="tabs" id="tabs"></div></div>
+<div class="panel" id="docEditor"><h2 id="sectionTitle">Document</h2><label>Title</label><input id="docTitle"><label>Markdown body</label><textarea id="docBody" spellcheck="true"></textarea><label>Live preview</label><div id="preview" class="preview"></div><p class="muted" id="docUpdated"></p><button id="saveDoc">Save document</button><a class="link secondary" id="publicLink" target="_blank" rel="noopener">View public page</a></div>
+<div class="panel hidden" id="specialEditor"><h2 id="specialTitle">Settings</h2><div id="specialFields" class="grid"></div><p class="muted" id="specialUpdated"></p><button id="saveSpecial">Save settings</button></div>
+<div class="panel hidden" id="appsEditor">
+ <h2>Promoted Apps</h2><p class="muted">Apps appear on the game home screen and in More Games. Icons are stored directly in Firestore; Firebase Storage is not used.</p>
+ <div id="appsStatus" class="muted" aria-live="polite"></div><div id="appsList"></div>
+ <hr style="border-color:#7587bb55;margin:20px 0">
+ <h2 id="appFormHeading">Add promoted app</h2><input id="appDocId" type="hidden">
+ <div class="grid">
+  <div><label for="appName">App name</label><input id="appName" maxlength="60" placeholder="App name"></div>
+  <div><label for="appLink">Play Store link or package name</label><input id="appLink" placeholder="com.example.app or https://play.google.com/store/apps/details?id=..."></div>
+  <div><label for="appDescription">Short description</label><textarea id="appDescription" maxlength="180" rows="3" style="min-height:85px" placeholder="Short description"></textarea></div>
+  <div><label for="appOrder">Order</label><input id="appOrder" type="number" min="0" step="1" value="1"></div>
+  <div><label for="appIconFile">Choose icon image</label><input id="appIconFile" type="file" accept="image/png,image/jpeg,image/webp"><p class="muted">Automatically resized to 128×128 WebP/PNG under 40 KB.</p></div>
+  <div><label for="appIconUrl">Or paste icon image URL</label><input id="appIconUrl" type="url" placeholder="https://..."></div>
+ </div>
+ <label class="toggle"><input id="appVisible" type="checkbox" checked> Show this app in game</label>
+ <div class="app-preview" style="margin-top:12px"><div class="sample"><img id="appPreviewIcon" src="" alt="App icon preview"><b id="appPreviewName">App name</b></div><div><b>Live game preview</b><p class="muted">This is approximately how the icon and name will appear in the home row.</p></div></div>
+ <button id="saveApp">Save app</button><button id="resetAppForm" class="secondary">Clear form</button>
+</div>
+</section></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c",authDomain:"block-blast-control.firebaseapp.com",projectId:"block-blast-control",appId:"1:137655631889:web:3a6d603c14229232bf31b0"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const docs={privacy:"Privacy Policy",terms:"Terms of Service",about:"About Us",licenses:"Open Source Licenses"};
+const special={
+ contact:{title:"Contact Us",fields:[["supportEmail","Support email","email"],["website","Website URL","url"]]},
+ share:{title:"Share with Friends",fields:[["message","Share message","text"],["url","Share URL","url"]]},
+ social:{title:"Social links",fields:[["discord","Discord URL","url"],["x","X URL","url"],["facebook","Facebook URL","url"],["youtube","YouTube URL","url"],["other","Other app/site URL","url"]]},
+ app:{title:"App information",fields:[["name","App name","text"],["version","Version","text"],["developer","Developer","text"],["iconUrl","App icon URL","url"]]}
+};
+let active="privacy",currentUser=null;
+function fieldInput(key,label,type,value){const wrap=document.createElement("div"),lab=document.createElement("label"),inp=document.createElement("input");lab.textContent=label;inp.type=type;inp.id="field_"+key;inp.value=value||"";wrap.append(lab,inp);return wrap;}
+function showStatus(s,error=false){$("status").textContent=s;$("status").style.color=error?"#ffaaaa":"#9fe6b2";}
+function safePreview(){const raw=window.marked?marked.parse($("docBody").value):$("docBody").value;$("preview").innerHTML=DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}});}
+function renderTabs(){const host=$("tabs");host.replaceChildren();for(const [id,name] of [...Object.entries(docs),...Object.entries(special).map(([k,v])=>[k,v.title]),["apps","Promoted Apps"]]){const b=document.createElement("button");b.textContent=name;b.className=id===active?"active":"";b.onclick=()=>select(id);host.append(b);}}
+async function read(id){const snap=await getDoc(doc(db,"content",id));return snap.exists()?snap.data():{};}
+async function select(id){active=id;renderTabs();const isApps=id==="apps",isDoc=!!docs[id];$("docEditor").classList.toggle("hidden",!isDoc);$("specialEditor").classList.toggle("hidden",isDoc||isApps);$("appsEditor").classList.toggle("hidden",!isApps);if(isApps){await loadApps();return;}if(isDoc){$("sectionTitle").textContent=docs[id];$("publicLink").href="../"+id+".html";const d=await read(id);$("docTitle").value=d.title||docs[id];$("docBody").value=d.body||"";$("docUpdated").textContent=d.updatedAt?"Last updated: "+new Date(d.updatedAt.toDate?.()||d.updatedAt).toLocaleString():"Not saved yet";safePreview();}else{const spec=special[id];$("specialTitle").textContent=spec.title;const d=await read(id),host=$("specialFields");host.replaceChildren();spec.fields.forEach(([k,label,type])=>host.append(fieldInput(k,label,type,d[k]||"")));$("specialUpdated").textContent=d.updatedAt?"Last updated: "+new Date(d.updatedAt.toDate?.()||d.updatedAt).toLocaleString():"Not saved yet";}}
+$("docBody").addEventListener("input",safePreview);
+$("saveDoc").onclick=async()=>{try{await setDoc(doc(db,"content",active),{title:$("docTitle").value.trim()||docs[active],body:$("docBody").value,updatedAt:serverTimestamp()},{merge:true});$("docUpdated").textContent="Saved just now";showStatus(docs[active]+" saved.");}catch(e){showStatus(e.message,true);}};
+$("saveSpecial").onclick=async()=>{try{const data={};for(const [k] of special[active].fields)data[k]=$("field_"+k).value.trim();data.updatedAt=serverTimestamp();await setDoc(doc(db,"content",active),data,{merge:true});$("specialUpdated").textContent="Saved just now";showStatus(special[active].title+" saved.");}catch(e){showStatus(e.message,true);}};
+
+// Promoted apps are managed as documents in the Firestore apps collection.
+const appsCol=collection(db,"apps");
+let editingAppIcon="";
+function appPlayLink(raw){const s=String(raw||"").trim();if(/^[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+$/.test(s))return "https://play.google.com/store/apps/details?id="+encodeURIComponent(s);try{const u=new URL(s);return u.protocol==="https:"&&u.hostname==="play.google.com"&&u.pathname==="/store/apps/details"&&u.searchParams.get("id")?u.href:"";}catch(e){return "";}}
+function appSetStatus(message,error=false){$("appsStatus").textContent=message;$("appsStatus").style.color=error?"#ffaaaa":"#9fe6b2";}
+function appPreview(){const name=$("appName").value.trim()||"App name";$("appPreviewName").textContent=name;const icon=editingAppIcon||$("appIconUrl").value.trim();$("appPreviewIcon").src=icon||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='20' fill='%23293858'/%3E%3Ctext x='64' y='82' font-size='58' text-anchor='middle'%3E🎮%3C/text%3E%3C/svg%3E";}
+function appResetForm(){ $("appDocId").value="";$("appFormHeading").textContent="Add promoted app";$("appName").value="";$("appLink").value="";$("appDescription").value="";$("appOrder").value="1";$("appVisible").checked=true;$("appIconFile").value="";$("appIconUrl").value="";editingAppIcon="";appPreview();}
+async function appCompressImage(file){
+ const image=await new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Could not read selected image"))};img.src=url;});
+ const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,128,128);
+ const scale=Math.max(128/image.width,128/image.height),w=image.width*scale,h=image.height*scale;ctx.drawImage(image,(128-w)/2,(128-h)/2,w,h);
+ for(const type of ["image/webp","image/png"]){let quality=.86;for(let i=0;i<9;i++){const data=canvas.toDataURL(type,quality);if(data.length*0.75<40000)return data;quality-=.08;}}
+ throw new Error("Icon is still over 40 KB. Please choose a smaller image.");
+}
+$("appIconFile").addEventListener("change",async()=>{const file=$("appIconFile").files[0];if(!file)return;try{editingAppIcon=await appCompressImage(file);$("appIconUrl").value="";appPreview();appSetStatus("Icon resized to 128×128 ("+Math.round(editingAppIcon.length*.75/1024)+" KB).");}catch(e){appSetStatus(e.message,true);}});
+$("appIconUrl").addEventListener("input",()=>{if($("appIconUrl").value.trim())editingAppIcon="";appPreview();});
+$("appName").addEventListener("input",appPreview);
+function appIconHtml(icon,name){const safe=/^(data:image\/(png|webp|jpeg);base64,|https:\/\/)/i.test(String(icon||""))?icon:"";return safe?'<img src="'+safe.replace(/"/g,"&quot;")+'" alt="">':'<div style="width:58px;height:58px;border-radius:13px;background:#293858;display:grid;place-items:center;font-size:26px">🎮</div>';}
+async function loadApps(){
+ try{const snap=await getDocs(appsCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999));const host=$("appsList");host.replaceChildren();
+  if(!items.length)host.textContent="No promoted apps yet.";
+  items.forEach(item=>{const card=document.createElement("div");card.className="app-admin-card";const icon=document.createElement("div");icon.innerHTML=appIconHtml(item.icon,item.name);const meta=document.createElement("div");meta.className="meta";const title=document.createElement("b");title.textContent=item.name||"Untitled app";const detail=document.createElement("small");detail.textContent=(item.visible===false?"Hidden":"Visible")+" · Order "+(item.order??0)+" · "+(item.link||"");meta.append(title,detail);const actions=document.createElement("div");actions.className="app-actions";
+  const make=(label,fn,cls="secondary")=>{const b=document.createElement("button");b.textContent=label;b.className=cls;b.onclick=fn;return b;};
+  actions.append(make("Edit",()=>appEdit(item)),make("↑",()=>appMove(item,-1)),make("↓",()=>appMove(item,1)),make(item.visible===false?"Show":"Hide",()=>appToggle(item), "secondary"),make("Delete",()=>appDelete(item),"danger"));card.append(icon,meta,actions);host.append(card);});
+  appSetStatus(items.length+" app(s) loaded.");
+ }catch(e){appSetStatus("Could not load apps: "+e.message,true);}
+}
+function appEdit(item){$("appDocId").value=item.id;$("appFormHeading").textContent="Edit promoted app";$("appName").value=item.name||"";$("appLink").value=item.link||"";$("appDescription").value=item.description||"";$("appOrder").value=Number(item.order)||0;$("appVisible").checked=item.visible!==false;editingAppIcon=item.icon||"";$("appIconUrl").value=/^https:\/\//.test(editingAppIcon)?editingAppIcon:"";appPreview();window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});}
+async function appSave(){const name=$("appName").value.trim(),link=appPlayLink($("appLink").value),description=$("appDescription").value.trim(),order=Math.max(0,Number($("appOrder").value)||0);if(!name){appSetStatus("Enter the app name.",true);return;}if(!link){appSetStatus("Enter a valid Play Store URL or package name.",true);return;}
+ let icon=editingAppIcon||$("appIconUrl").value.trim();if(icon&&!/^(data:image\/(png|webp|jpeg);base64,|https:\/\/)/i.test(icon)){appSetStatus("Icon must be an HTTPS image URL or compressed image.",true);return;}if(icon.startsWith("data:")&&icon.length*.75>=40000){appSetStatus("Icon must be under 40 KB.",true);return;}
+ const data={name,link,description,icon,order,visible:$("appVisible").checked,updatedAt:serverTimestamp()};
+ try{const id=$("appDocId").value;if(id)await setDoc(doc(db,"apps",id),data,{merge:true});else await setDoc(doc(appsCol),data);appResetForm();await loadApps();appSetStatus("App saved. Refresh the game to see it.");}catch(e){appSetStatus("Save failed: "+e.message,true);}}
+async function appToggle(item){try{await updateDoc(doc(db,"apps",item.id),{visible:item.visible===false,updatedAt:serverTimestamp()});await loadApps();}catch(e){appSetStatus(e.message,true);}}
+async function appDelete(item){if(!confirm("Delete "+item.name+"?"))return;try{await deleteDoc(doc(db,"apps",item.id));await loadApps();appSetStatus("App deleted.");}catch(e){appSetStatus(e.message,true);}}
+async function appMove(item,delta){try{const snap=await getDocs(appsCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999)),i=items.findIndex(x=>x.id===item.id),j=i+delta;if(j<0||j>=items.length)return;const a=items[i],b=items[j];await Promise.all([updateDoc(doc(db,"apps",a.id),{order:Number(b.order)||j,updatedAt:serverTimestamp()}),updateDoc(doc(db,"apps",b.id),{order:Number(a.order)||i,updatedAt:serverTimestamp()})]);await loadApps();}catch(e){appSetStatus(e.message,true);}}
+$("saveApp").onclick=appSave;$("resetAppForm").onclick=appResetForm;
+$("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);$("loginError").textContent="";}catch(e){$("loginError").textContent=e.message;}};
+$("logout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{currentUser=user;const allowed=!!user&&user.email==="sahidkhanmewati02@gmail.com"&&user.emailVerified;$("login").classList.toggle("hidden",allowed);$("editor").classList.toggle("hidden",!allowed);if(allowed){$("signedIn").textContent="Signed in: "+user.email;renderTabs();select(active);}else if(user){signOut(auth);$("loginError").textContent="This account is not the authorized verified administrator.";}});
+</script></body></html>
