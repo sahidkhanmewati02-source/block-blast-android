@@ -62,34 +62,28 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<void> _handleBridgeMessage(String raw) async {
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is Map && decoded['type'] == 'share') {
+      if (decoded is! Map) return;
+      if (decoded['type'] == 'share') {
         final text = decoded['text']?.toString() ?? '';
         if (text.isNotEmpty) await Share.share(text, subject: decoded['subject']?.toString());
         return;
       }
-    } catch (error) {
-      debugPrint('AppBridge share failed: $error');
-    }
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map || decoded['type'] != 'openUrl') return;
-      final uri = Uri.tryParse(decoded['url']?.toString() ?? '');
+      final rawUrl = decoded['url']?.toString() ?? '';
+      if (decoded['type'] != 'openUrl') return;
+      if (rawUrl.startsWith('mailto:')) {
+        final mail = Uri.tryParse(rawUrl);
+        if (mail != null) await launchUrl(mail, mode: LaunchMode.externalApplication);
+        return;
+      }
+      final uri = Uri.tryParse(rawUrl);
       if (uri == null || uri.scheme != 'https') return;
-      if (uri.host == 'play.google.com' &&
-          uri.path == '/store/apps/details' &&
-          (uri.queryParameters['id'] ?? '').isNotEmpty) {
-        final marketUri = Uri(
-          scheme: 'market',
-          host: 'details',
-          queryParameters: {'id': uri.queryParameters['id']!},
-        );
-        if (await launchUrl(marketUri, mode: LaunchMode.externalApplication)) {
-          return;
-        }
+      if (uri.host == 'play.google.com' && uri.path == '/store/apps/details' && (uri.queryParameters['id'] ?? '').isNotEmpty) {
+        final marketUri = Uri(scheme: 'market', host: 'details', queryParameters: {'id': uri.queryParameters['id']!});
+        if (await launchUrl(marketUri, mode: LaunchMode.externalApplication)) return;
       }
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (error) {
-      debugPrint('AppBridge openUrl failed: $error');
+      debugPrint('AppBridge action failed: $error');
     }
   }
 
