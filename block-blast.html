@@ -174,9 +174,9 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 .home-promo{flex:0 0 142px;min-width:0;min-height:86px;padding:10px;border-radius:13px;text-decoration:none;color:#fff;background:linear-gradient(145deg,#293e70,#18294f);border:1px solid #ffffff42;box-shadow:0 4px 10px #0003;display:flex;flex-direction:column;justify-content:center;text-align:left}.home-promo b{font-size:13px;line-height:1.2}.home-promo small{font-size:10px;line-height:1.25;margin-top:5px;color:#dce6ff}.home-promo em{align-self:flex-start;margin-bottom:5px;padding:2px 5px;border-radius:5px;background:#ffd34d;color:#30233a;font-size:9px;font-style:normal;font-weight:1000}
 #homeSettings{position:fixed;inset:0;z-index:210;display:none;align-items:center;justify-content:center;padding:18px;background:#161b2ddd}#homeSettings.show{display:flex}#homeSettings .card{max-height:85vh;overflow:auto}#homeSettings .btn{font-size:17px}
 /* SK Studio dynamic hub */
-#skStudio{position:fixed;inset:0;z-index:220;display:none;align-items:center;justify-content:center;background:rgba(20,20,28,.92);padding:18px}
-#skStudio.show{display:flex}
-#skStudio .sk-panel{width:min(94vw,440px);max-height:86vh;overflow:auto;border:2px solid #a8b7ff;border-radius:18px;padding:18px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}
+#skStudio{position:fixed;inset:0;z-index:9999!important;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.96);padding:18px;pointer-events:auto}
+#skStudio.show{display:flex!important;visibility:visible!important;opacity:1!important}
+#skStudio .sk-panel{position:relative;z-index:10000;width:min(94vw,440px);max-height:86vh;overflow:auto;border:2px solid #a8b7ff;border-radius:18px;padding:18px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}
 #skStudio h2{margin:0 0 8px;color:#ffd34d;font-size:27px}
 #skStudio h3{margin:18px 0 8px;color:#ffe08a;font-size:17px}
 #skStudio p{margin:6px 0;color:#eee;line-height:1.4;white-space:pre-wrap}
@@ -398,8 +398,17 @@ function skRenderConfig(){
  if(!links.children.length)links.appendChild(skNode("p","","No extra links configured yet. Add them in Firebase sk_studio_config."));
  const shareRow=skNode("div","sk-item"),shareText=skNode("b","","Share SUPER BLOCK BLAST"),shareBtn=skNode("button","btn ghost","Share");shareBtn.type="button";shareBtn.addEventListener("click",async()=>{const data={title:"SUPER BLOCK BLAST - SK STUDIO",text:"Play SUPER BLOCK BLAST by SK STUDIO!",url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(data.url);shareBtn.textContent="Link Copied"}}catch(e){}});shareRow.append(shareText,shareBtn);info.appendChild(shareRow);
 }
-function skShow(){skRenderConfig();$("skMainView").style.display="block";$("skPolicyView").style.display="none";$("skStudio").classList.add("show")}
-function skHide(){$("skStudio").classList.remove("show")}
+function skShow(){
+ const modal=$("skStudio");
+ skRenderConfig();
+ $("skMainView").style.display="block";$("skPolicyView").style.display="none";
+ modal.classList.add("show");modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";
+ modal.setAttribute("aria-hidden","false");
+}
+function skHide(){
+ const modal=$("skStudio");
+ modal.classList.remove("show");modal.style.display="none";modal.setAttribute("aria-hidden","true");
+}
 function skApplyAds(a){
  if(!a||typeof a!=="object")return;
  const network=String(a.network||"none").toLowerCase();
@@ -1241,8 +1250,11 @@ function toggleSound(){
   AU.on=!AU.on;try{localStorage.setItem("bb_snd",AU.on?"1":"0")}catch(e){}
   $("snd").textContent="Sound: "+(AU.on?"On":"Off");
 $("openSKStudio").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();skShow()});
-$("skClose").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();skHide()});
-$("skPolicyBack").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("skPolicyView").style.display="none";$("skMainView").style.display="block"});
+$("skClose").onclick=e=>{
+ e.preventDefault();e.stopPropagation();skHide();
+ const settings=$("homeSettings");settings.style.display="flex";settings.classList.add("show");
+};
+$("skPolicyBack").onclick=e=>{e.preventDefault();e.stopPropagation();$("skPolicyView").style.display="none";$("skMainView").style.display="block"};
 $("skPanel").addEventListener("click",e=>e.stopPropagation());
 $("skStudio").addEventListener("click",e=>{if(e.target===$("skStudio"))skHide()});
   if(AU.on){au();startMusic()}else{stopMusic();try{speechSynthesis.cancel()}catch(e){}}
@@ -1335,7 +1347,12 @@ $("giveUp").addEventListener("click",giveUp);
 $("gear").addEventListener("click",openPause);
 $("homePlay").addEventListener("click",beginNewGame);$("homeContinue").addEventListener("click",continueSavedGame);
 $("homeGear").addEventListener("click",()=>{$("homeSound").textContent="Sound: "+(AU.on?"On":"Off");$("homeSettings").classList.add("show")});$("homeSettingsClose").addEventListener("click",()=>$("homeSettings").classList.remove("show"));
-$("homeMoreSettings").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("homeSettings").classList.remove("show");skShow()});$("homeSound").addEventListener("click",()=>{toggleSound();$("homeSound").textContent="Sound: "+(AU.on?"On":"Off")});
+$("homeMoreSettings").onclick=e=>{
+ e.preventDefault();e.stopPropagation();
+ const settings=$("homeSettings");
+ settings.classList.remove("show");settings.style.display="none";
+ skShow();
+};$("homeSound").addEventListener("click",()=>{toggleSound();$("homeSound").textContent="Sound: "+(AU.on?"On":"Off")});
 $("resume").addEventListener("click",closePause);
 $("restart").addEventListener("click",()=>{closePause();start(true)});
 $("snd").addEventListener("click",toggleSound);
