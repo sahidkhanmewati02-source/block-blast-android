@@ -1761,5 +1761,15 @@ bbSafeStartup("promoted apps",bbLoadPromotedApps);
 bbSafeStartup("game boot",boot);
 })();
 </script>
+<script>
+// Independent local safety net: even a startup exception cannot leave the branded splash covering the app forever.
+setTimeout(function(){
+ const splash=document.getElementById("splash");
+ if(!splash)return;
+ if(typeof window.bbHideSplash==="function"){try{window.bbHideSplash();return}catch(e){}}
+ splash.classList.add("fade");
+ setTimeout(function(){if(splash.parentNode)splash.remove()},500);
+ document.body.classList.add("home");
+},3000);
 </body>
 </html>
