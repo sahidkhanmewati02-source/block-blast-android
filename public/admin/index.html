@@ -106,7 +106,7 @@ function socialLinkDetectedIcon(raw){
   return "https://www.google.com/s2/favicons?domain="+encodeURIComponent(host)+"&sz=128";
  }catch(e){return "";}
 }
-function socialLinkReset(){ $("socialLinkDocId").value="";$("socialLinkFormHeading").textContent="Add social link";$("socialLinkTitle").value="";$("socialLinkUrl").value="";$("socialLinkIconUrl").value="";$("socialLinkOrder").value="1";$("socialLinkEnabled").checked=true;}
+function socialLinkReset(){setValue("socialLinkDocId","");setText("socialLinkFormHeading","Add social link");setValue("socialLinkTitle","");setValue("socialLinkUrl","");setValue("socialLinkIconUrl","");setValue("socialLinkOrder","1");setChecked("socialLinkEnabled",true);}
 async function loadSocialLinks(){
  try{
   const snap=await getDocs(socialLinksCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number.isFinite(Number(a.order))?Number(a.order):999)-(Number.isFinite(Number(b.order))?Number(b.order):999));
@@ -119,7 +119,7 @@ async function loadSocialLinks(){
    const detectedIcon=socialLinkHttpUrl(item.iconUrl)||socialLinkDetectedIcon(item.url);if(detectedIcon){const img=document.createElement("img");img.src=detectedIcon;img.alt="";img.style.cssText="width:100%;height:100%;object-fit:cover";img.onerror=()=>{icon.replaceChildren();icon.textContent=(item.title||"?").trim().charAt(0).toUpperCase()||"?";};icon.append(img);}else icon.textContent=(item.title||"?").trim().charAt(0).toUpperCase()||"?";
    const meta=document.createElement("div");meta.className="meta social-link-meta";const title=document.createElement("b");title.textContent=item.title||"Untitled";const detail=document.createElement("small");detail.textContent=(item.enabled===false?"Disabled":"Enabled")+" · Order "+(item.order??0)+" · "+(item.url||"");meta.append(title,detail);
    const actions=document.createElement("div");actions.className="app-actions social-link-actions";
-   actions.append(make("Edit",()=>{ $("socialLinkDocId").value=item.id;$("socialLinkFormHeading").textContent="Edit social link";$("socialLinkTitle").value=item.title||"";$("socialLinkUrl").value=item.url||"";$("socialLinkIconUrl").value=item.iconUrl||"";$("socialLinkOrder").value=Number(item.order)||0;$("socialLinkEnabled").checked=item.enabled!==false;window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});}));
+   actions.append(make("Edit",()=>{setValue("socialLinkDocId",item.id);setText("socialLinkFormHeading","Edit social link");setValue("socialLinkTitle",item.title||"");setValue("socialLinkUrl",item.url||"");setValue("socialLinkIconUrl",item.iconUrl||"");setValue("socialLinkOrder",Number(item.order)||0);setChecked("socialLinkEnabled",item.enabled!==false);window.scrollTo({top:document.body.scrollHeight,behavior:"smooth");}));
    actions.append(make("↑",()=>moveSocialLink(item,-1)),make("↓",()=>moveSocialLink(item,1)));
    actions.append(make(item.enabled===false?"Enable":"Disable",()=>toggleSocialLink(item)));
    actions.append(make("Delete",()=>deleteSocialLink(item),"danger"));
@@ -145,7 +145,7 @@ let editingAppIcon="";
 function appPlayLink(raw){const s=String(raw||"").trim();if(/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/.test(s))return "https://play.google.com/store/apps/details?id="+encodeURIComponent(s);try{const u=new URL(s);return u.protocol==="https:"&&u.hostname==="play.google.com"&&u.pathname==="/store/apps/details"&&u.searchParams.get("id")?u.href:"";}catch(e){return "";}}
 function appSetStatus(message,error=false){const el=$("appsStatus");if(!el)return;el.textContent=message;el.style.color=error?"#ffaaaa":"#9fe6b2";}
 function appPreview(){const name=valueOf("appName").trim()||"App name";setText("appPreviewName",name);const icon=editingAppIcon||valueOf("appIconUrl").trim();const previewIcon=$("appPreviewIcon");if(previewIcon)previewIcon.src=icon||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='20' fill='%23293858'/%3E%3Ctext x='64' y='82' font-size='58' text-anchor='middle'%3E🎮%3C/text%3E%3C/svg%3E";}
-function appResetForm(){ $("appDocId").value="";$("appFormHeading").textContent="Add promoted app";$("appName").value="";$("appLink").value="";$("appDescription").value="";$("appOrder").value="1";$("appVisible").checked=true;$("appIconFile").value="";$("appIconUrl").value="";editingAppIcon="";appPreview();}
+function appResetForm(){setValue("appDocId","");setText("appFormHeading","Add promoted app");setValue("appName","");setValue("appLink","");setValue("appDescription","");setValue("appOrder","1");setChecked("appVisible",true);setValue("appIconFile","");setValue("appIconUrl","");editingAppIcon="";appPreview();}
 async function appCompressImage(file){
  const image=await new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Could not read selected image"))};img.src=url;});
  const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,128,128);
@@ -171,7 +171,7 @@ async function loadApps(){
   appSetStatus(items.length+" app(s) loaded.");
  }catch(e){appSetStatus("Could not load apps: "+e.message,true);}
 }
-function appEdit(item){$("appDocId").value=item.id;$("appFormHeading").textContent="Edit promoted app";$("appName").value=item.name||"";$("appLink").value=item.link||"";$("appDescription").value=item.description||"";$("appOrder").value=Number(item.order)||0;$("appVisible").checked=item.visible!==false;editingAppIcon=item.icon||"";$("appIconUrl").value=/^https:\/\//.test(editingAppIcon)?editingAppIcon:"";appPreview();window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});}
+function appEdit(item){setValue("appDocId",item.id);setText("appFormHeading","Edit promoted app");setValue("appName",item.name||"");setValue("appLink",item.link||"");setValue("appDescription",item.description||"");setValue("appOrder",Number(item.order)||0);setChecked("appVisible",item.visible!==false);editingAppIcon=item.icon||"";setValue("appIconUrl",/^https:\/\//.test(editingAppIcon)?editingAppIcon:"");appPreview();window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});}
 async function appSave(){const name=valueOf("appName").trim(),link=appPlayLink(valueOf("appLink")),description=valueOf("appDescription").trim(),order=Math.max(0,Number(valueOf("appOrder"))||0);if(!name){appSetStatus("Enter the app name.",true);return;}if(!link){appSetStatus("Enter a valid Play Store URL or package name.",true);return;}
  let icon=editingAppIcon||valueOf("appIconUrl").trim();if(icon&&!/^(data:image\/(png|webp|jpeg);base64,|https:\/\/)/i.test(icon)){appSetStatus("Icon must be an HTTPS image URL or compressed image.",true);return;}if(icon.startsWith("data:")&&icon.length*.75>=40000){appSetStatus("Icon must be under 40 KB.",true);return;}
  const data={name,link,description,icon,order,visible:$("appVisible").checked,updatedAt:serverTimestamp()};
