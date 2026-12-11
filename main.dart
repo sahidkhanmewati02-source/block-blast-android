@@ -60,6 +60,30 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _launchExternalUri(Uri uri) async {
+    try {
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && uri.scheme.toLowerCase() == 'mailto' && mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text('No email app found'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (error) {
+      debugPrint('External URL launch failed: $error');
+      if (uri.scheme.toLowerCase() == 'mailto' && mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text('No email app found'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _handleBridgeMessage(String raw) async {
     try {
       final decoded = jsonDecode(raw);
@@ -71,18 +95,25 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       }
       final rawUrl = decoded['url']?.toString() ?? '';
       if (decoded['type'] != 'openUrl') return;
-      if (rawUrl.startsWith('mailto:')) {
-        final mail = Uri.tryParse(rawUrl);
-        if (mail != null) await launchUrl(mail, mode: LaunchMode.externalApplication);
+      final uri = Uri.tryParse(rawUrl);
+      if (uri == null) return;
+      final scheme = uri.scheme.toLowerCase();
+      if (['http', 'https'].contains(scheme)) {
+        if (uri.host.isEmpty) return;
+        if (uri.host == 'play.google.com' &&
+            uri.path == '/store/apps/details' &&
+            (uri.queryParameters['id'] ?? '').isNotEmpty) {
+          final marketUri = Uri(
+            scheme: 'market',
+            host: 'details',
+            queryParameters: {'id': uri.queryParameters['id']!},
+          );
+          if (await launchUrl(marketUri, mode: LaunchMode.externalApplication)) return;
+        }
+      } else if (!['mailto', 'tel', 'sms', 'intent', 'market'].contains(scheme)) {
         return;
       }
-      final uri = Uri.tryParse(rawUrl);
-      if (uri == null || !['http', 'https'].contains(uri.scheme.toLowerCase()) || uri.host.isEmpty) return;
-      if (uri.host == 'play.google.com' && uri.path == '/store/apps/details' && (uri.queryParameters['id'] ?? '').isNotEmpty) {
-        final marketUri = Uri(scheme: 'market', host: 'details', queryParameters: {'id': uri.queryParameters['id']!});
-        if (await launchUrl(marketUri, mode: LaunchMode.externalApplication)) return;
-      }
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      await _launchExternalUri(uri);
     } catch (error) {
       debugPrint('AppBridge action failed: $error');
     }
@@ -195,6 +226,21 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       await controller.setBackgroundColor(const Color(0xFF323B78));
       await controller.setNavigationDelegate(
         NavigationDelegate(
+          onNavigationRequest: (NavigationRequest request) {
+            final uri = Uri.tryParse(request.url);
+            if (uri == null) return NavigationDecision.prevent;
+            final scheme = uri.scheme.toLowerCase();
+            if (scheme == 'http' || scheme == 'https') {
+              return NavigationDecision.navigate;
+            }
+            // loadFlutterAsset uses this local asset URL for the game's entry page.
+            if (scheme == 'file' &&
+                request.url.startsWith('file:///android_asset/flutter_assets/')) {
+              return NavigationDecision.navigate;
+            }
+            unawaited(_launchExternalUri(uri));
+            return NavigationDecision.prevent;
+          },
           onPageFinished: (String url) {
             if (!mounted) return;
             _splashFallback?.cancel();
