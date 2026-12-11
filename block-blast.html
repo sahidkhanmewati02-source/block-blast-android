@@ -432,7 +432,7 @@ function bbMergeContactSocialLinks(contact){
 function bbRenderSocialLinks(){
  const info=bbById("skInfoList");if(!info)return;
  const old=bbById("skSocialLinksRow");if(old)old.remove();
- const items=[...BB_SOCIAL_LINKS,...BB_CONTACT_SOCIAL_LINKS].filter(x=>x&&x.enabled&&x.title&&bbSocialLinkUrl(x.url)).sort((a,b)=>(a.order||999)-(b.order||999));
+ const unique=new Map();[...BB_CONTACT_SOCIAL_LINKS,...BB_SOCIAL_LINKS].filter(x=>x&&x.enabled&&x.title&&bbSocialLinkUrl(x.url)).forEach(x=>unique.set(bbSocialLinkUrl(x.url),x));const items=[...unique.values()].sort((a,b)=>(Number.isFinite(Number(a.order))?Number(a.order):999)-(Number.isFinite(Number(b.order))?Number(b.order):999));
  if(!items.length)return;
  const row=skNode("div","sk-social-row");row.id="skSocialLinksRow";row.setAttribute("aria-label","Social links");
  items.forEach(item=>{
