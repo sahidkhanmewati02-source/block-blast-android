@@ -101,3 +101,4 @@ $("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("ema
 $("logout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{currentUser=user;const allowed=!!user&&user.email==="sahidkhanmewati02@gmail.com"&&user.emailVerified;$("login").classList.toggle("hidden",allowed);$("editor").classList.toggle("hidden",!allowed);if(allowed){$("signedIn").textContent="Signed in: "+user.email;renderTabs();select(active);}else if(user){signOut(auth);$("loginError").textContent="This account is not the authorized verified administrator.";}});
 </script></body></html>
+<!-- Pages deployment verification trigger -->
