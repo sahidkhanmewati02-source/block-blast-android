@@ -85,7 +85,7 @@ function socialLinkHttpUrl(raw){try{const u=new URL(String(raw||"").trim());retu
 function socialLinkReset(){ $("socialLinkDocId").value="";$("socialLinkFormHeading").textContent="Add social link";$("socialLinkTitle").value="";$("socialLinkUrl").value="";$("socialLinkIconUrl").value="";$("socialLinkOrder").value="1";$("socialLinkEnabled").checked=true;}
 async function loadSocialLinks(){
  try{
-  const snap=await getDocs(socialLinksCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999));
+  const snap=await getDocs(socialLinksCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number.isFinite(Number(a.order))?Number(a.order):999)-(Number.isFinite(Number(b.order))?Number(b.order):999));
   const host=$("socialLinksList");host.replaceChildren();
   if(!items.length)host.textContent="No social links added yet.";
   const make=(label,fn,cls="secondary")=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=fn;return b;};
@@ -112,7 +112,7 @@ async function saveSocialLink(){
 }
 async function toggleSocialLink(item){try{await updateDoc(doc(db,"social_links",item.id),{enabled:item.enabled===false,updatedAt:serverTimestamp()});await loadSocialLinks();}catch(e){socialLinksStatus(e.message,true);}}
 async function deleteSocialLink(item){if(!confirm("Delete "+item.title+"?"))return;try{await deleteDoc(doc(db,"social_links",item.id));await loadSocialLinks();socialLinksStatus("Social link deleted.");}catch(e){socialLinksStatus(e.message,true);}}
-async function moveSocialLink(item,delta){try{const snap=await getDocs(socialLinksCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999)),i=items.findIndex(x=>x.id===item.id),j=i+delta;if(j<0||j>=items.length)return;const a=items[i],b=items[j];await Promise.all([updateDoc(doc(db,"social_links",a.id),{order:Number(b.order)||j,updatedAt:serverTimestamp()}),updateDoc(doc(db,"social_links",b.id),{order:Number(a.order)||i,updatedAt:serverTimestamp()})]);await loadSocialLinks();}catch(e){socialLinksStatus(e.message,true);}}
+async function moveSocialLink(item,delta){try{const snap=await getDocs(socialLinksCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999)),i=items.findIndex(x=>x.id===item.id),j=i+delta;if(j<0||j>=items.length)return;const a=items[i],b=items[j];await Promise.all([updateDoc(doc(db,"social_links",a.id),{order:Number.isFinite(Number(b.order))?Number(b.order):j,updatedAt:serverTimestamp()}),updateDoc(doc(db,"social_links",b.id),{order:Number.isFinite(Number(a.order))?Number(a.order):i,updatedAt:serverTimestamp()})]);await loadSocialLinks();}catch(e){socialLinksStatus(e.message,true);}}
 $("saveSocialLink").onclick=saveSocialLink;$("resetSocialLink").onclick=socialLinkReset;
 
 // Promoted apps are managed as documents in the Firestore apps collection.
