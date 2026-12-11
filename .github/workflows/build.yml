@@ -32,19 +32,20 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           if not manifest.is_file():
               raise SystemExit(f"Generated Android manifest not found: {manifest}")
 
           source = manifest.read_text()
-          permission_name = 'android.permission.INTERNET'
-          if permission_name not in source:
+          permission_pattern = r'''<uses-permission\b[^>]*android:name=["']android\.permission\.INTERNET["']'''
+          if not re.search(permission_pattern, source):
               opening_tag_end = source.find(">")
               if opening_tag_end < 0:
                   raise SystemExit("Invalid AndroidManifest.xml: manifest tag missing")
               permission = '    <uses-permission android:name="android.permission.INTERNET" />'
-              source = source[:opening_tag_end + 1] + "\\n" + permission + source[opening_tag_end + 1:]
+              source = source[:opening_tag_end + 1] + "\n" + permission + source[opening_tag_end + 1:]
               manifest.write_text(source)
           print("INTERNET permission present in generated release manifest")
           PY
