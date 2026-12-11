@@ -84,7 +84,7 @@ function socialLinksStatus(message,error=false){$("socialLinksStatus").textConte
 function socialLinkHttpUrl(raw){try{const u=new URL(String(raw||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:"";}catch(e){return "";}}
 function socialLinkDetectedIcon(raw){
  try{
-  const host=new URL(socialLinkHttpUrl(raw)).hostname.toLowerCase().replace(/^www\\./,"");
+  const host=new URL(socialLinkHttpUrl(raw)).hostname.toLowerCase().replace(/^www\./,"");
   const brands=[
    [["youtube.com","youtu.be","youtube-nocookie.com"],"youtube","FF0000"],
    [["t.me","telegram.me","telegram.org"],"telegram","26A5E4"],
