@@ -418,6 +418,26 @@ async function bbFetchWithTimeout(url,options={}){
 
 let BB_SOCIAL_LINKS=[],BB_CONTACT_SOCIAL_LINKS=[];
 function bbSocialLinkUrl(value){try{const u=new URL(String(value||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:""}catch(e){return "";}}
+function bbSocialPlatformIconUrl(raw){
+ try{
+  const host=new URL(bbSocialLinkUrl(raw)).hostname.toLowerCase().replace(/^www\\./,"");
+  const brands=[
+   [["youtube.com","youtu.be","youtube-nocookie.com"],"youtube","FF0000"],
+   [["t.me","telegram.me","telegram.org"],"telegram","26A5E4"],
+   [["instagram.com"],"instagram","E4405F"],
+   [["facebook.com","fb.com","fb.watch"],"facebook","0866FF"],
+   [["discord.com","discord.gg"],"discord","5865F2"],
+   [["x.com","twitter.com"],"x","FFFFFF"],
+   [["twitch.tv"],"twitch","9146FF"],
+   [["whatsapp.com","wa.me"],"whatsapp","25D366"],
+   [["reddit.com"],"reddit","FF4500"],
+   [["linkedin.com"],"linkedin","0A66C2"],
+   [["snapchat.com"],"snapchat","FFFC00"]
+  ];
+  for(const [domains,slug,color] of brands)if(domains.some(d=>host===d||host.endsWith("."+d)))return "https://cdn.simpleicons.org/"+slug+"/"+color;
+  return "https://www.google.com/s2/favicons?domain="+encodeURIComponent(host)+"&sz=128";
+ }catch(e){return "";}
+}
 function bbSocialLinksFromFirestore(doc){const x=bbDecodeContentDocument(doc);return {id:String(doc.name||"").split("/").pop(),title:String(x.title||""),url:bbSocialLinkUrl(x.url),iconUrl:bbSocialLinkUrl(x.iconUrl),order:Number(x.order)||0,enabled:x.enabled!==false};}
 function bbContactSocialItems(contact){
  const c=contact&&typeof contact==="object"?contact:{},out=[];
@@ -438,7 +458,7 @@ function bbRenderSocialLinks(){
  items.forEach(item=>{
   const btn=skNode("button","sk-social-button");btn.type="button";btn.setAttribute("aria-label",item.title);btn.title=item.title;
   const fallback=()=>{btn.replaceChildren();btn.appendChild(skNode("span","sk-social-fallback",String(item.title||"?").trim().charAt(0).toUpperCase()||"?"));};
-  if(item.iconUrl){const img=skNode("img","sk-social-image");img.alt="";img.src=item.iconUrl;img.onerror=fallback;btn.appendChild(img);}else fallback();
+  const iconUrl=item.iconUrl||bbSocialPlatformIconUrl(item.url);if(iconUrl){const img=skNode("img","sk-social-image");img.alt="";img.src=iconUrl;img.onerror=fallback;btn.appendChild(img);}else fallback();
   btn.addEventListener("click",()=>skOpenExternal(item.url));row.appendChild(btn);
  });
  const share=[...info.children].find(el=>el.textContent.includes("Share with Friends"));
