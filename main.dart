@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -155,6 +156,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         'AppBridge',
         onMessageReceived: (JavaScriptMessage message) =>
             _handleBridgeMessage(message.message),
+      );
+      await controller.addJavaScriptChannel(
+        'FirebaseFetchChannel',
+        onMessageReceived: (JavaScriptMessage message) =>
+            _handleFirebaseFetchMessage(message.message),
       );
       await controller.setBackgroundColor(const Color(0xFF323B78));
       await controller.setNavigationDelegate(
