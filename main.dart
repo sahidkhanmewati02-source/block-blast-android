@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -87,6 +88,36 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _handleFirebaseFetchMessage(String raw) async {
+    String requestId = '';
+    Map<String, dynamic> result;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      requestId = decoded['requestId']?.toString() ?? '';
+      final uri = Uri.tryParse(decoded['url']?.toString() ?? '');
+      if (requestId.isEmpty || uri == null || uri.scheme != 'https') {
+        throw const FormatException('Invalid Firebase request URL');
+      }
+      final host = uri.host.toLowerCase();
+      final allowedHost = host == 'firestore.googleapis.com' ||
+          host.endsWith('.firebasedatabase.app') ||
+          host.endsWith('.firebaseio.com');
+      if (!allowedHost) throw const FormatException('Firebase request host is not allowed');
+      final response = await http.get(uri, headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 8));
+      result = {'requestId': requestId, 'status': response.statusCode, 'body': response.body};
+    } catch (error) {
+      result = {'requestId': requestId, 'status': 0, 'error': '${error.runtimeType}: $error'};
+    }
+    if (!mounted || requestId.isEmpty) return;
+    try {
+      await controller.runJavaScript(
+        'if (window.bbNativeFetchResult) { window.bbNativeFetchResult(${jsonEncode(result)}); }',
+      );
+    } catch (error) {
+      debugPrint('Firebase fetch bridge response failed: $error');
+    }
+  }
   Future<void> _sendAppInfo() async {
     try {
       final info = await PackageInfo.fromPlatform();
@@ -155,6 +186,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         'AppBridge',
         onMessageReceived: (JavaScriptMessage message) =>
             _handleBridgeMessage(message.message),
+      );
+      await controller.addJavaScriptChannel(
+        'FirebaseFetchChannel',
+        onMessageReceived: (JavaScriptMessage message) =>
+            _handleFirebaseFetchMessage(message.message),
       );
       await controller.setBackgroundColor(const Color(0xFF323B78));
       await controller.setNavigationDelegate(
