@@ -533,15 +533,38 @@ function skRenderVersion(){const about=bbById("skAbout"),value=bbById("skVersion
 window.bbSetAppInfo=function(info){BB_APP_INFO=info&&typeof info==="object"?info:null;skRenderVersion()};
 function skOpenExternal(url){const raw=String(url||"").trim(),safe=/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(raw)?raw:skSafeUrl(raw);if(!safe)return;try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"openUrl",url:safe}));return}}catch(e){}try{window.open(safe,"_blank","noopener,noreferrer")}catch(e){}}
 function skAddContactAction(host,label,url,kind){const row=skNode("div","sk-item"),left=skNode("div",""),title=skNode("b","",label),btn=skNode("button","btn ghost","Open");left.appendChild(title);btn.type="button";btn.addEventListener("click",()=>{if(kind==="email"){try{location.href=url}catch(e){}}else skOpenExternal(url)});row.append(left,btn);host.appendChild(row)}
-function skOpenContact(){
+async function skOpenContact(){
+ const title=bbById("skPolicyTitle"),host=bbById("skPolicyText");
+ title.textContent="Contact Us";host.replaceChildren();host.textContent="Loading contact details…";
+ bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
+ let loadError=null;
+ // Always refresh the Contact Us document when opened. This avoids showing
+ // an empty startup/cache snapshot if the Firestore request finishes later.
+ try{
+  const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/content/contact?key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
+  const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});
+  if(response.status===404){SK_CONFIG={...SK_CONFIG,contact:{}}}
+  else{
+   const body=await response.text();
+   if(!response.ok)throw new Error("Firestore Contact Us read failed: HTTP "+response.status+" "+body.slice(0,500));
+   const parsed=JSON.parse(body);
+   if(!parsed||!String(parsed.name||"").includes("/documents/content/contact"))throw new Error("Unexpected Contact Us document response");
+   const fresh=bbDecodeContentDocument(parsed);
+   SK_CONFIG={...SK_CONFIG,contact:fresh};
+   try{
+    const cached=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"{}");
+    localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify({...cached,contact:fresh}));
+   }catch(e){}
+  }
+ }catch(error){loadError=error;console.warn("[Contact Us] live refresh failed; using cached config.",error)}
  const c=SK_CONFIG.contact||{},social=SK_CONFIG.social||{},links=[];
  const email=String(c.supportEmail||c.email||"").trim(),website=String(c.website||"").trim();
  if(email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))links.push({label:"Email Support",url:"mailto:"+email,kind:"email"});
  if(website)links.push({label:"Website",url:website});
  for(const key of ["instagram","youtube","telegram"]){const value=String(c[key]||social[key]||"").trim();if(value)links.push({label:key[0].toUpperCase()+key.slice(1),url:value})}
- bbById("skPolicyTitle").textContent="Contact Us";const host=bbById("skPolicyText");host.replaceChildren();
- if(!links.length)host.textContent="Contact details coming soon";else links.forEach(x=>skAddContactAction(host,x.label,x.url,x.kind));
- bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
+ host.replaceChildren();
+ if(links.length)links.forEach(x=>skAddContactAction(host,x.label,x.url,x.kind));
+ else host.textContent=loadError?"Could not load contact details. Check your internet connection and try again.":"Contact details coming soon";
 }
 function skOpenPolicy(kind){
  if(kind==="contact"){skOpenContact();return}
