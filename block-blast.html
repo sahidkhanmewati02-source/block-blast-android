@@ -837,7 +837,7 @@ function bbApplyAdminContent(docs){
  mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));bbMergeContactSocialLinks(next.contact);
  const visibility=get("visibility");if(visibility&&typeof visibility==="object"){const valid={};Object.entries(visibility).forEach(([key,value])=>{if(typeof value==="boolean")valid[key]=value});if(Object.keys(valid).length)next.visibility={...(next.visibility||{}),...valid}}
  const ads=get("ads");if(ads&&typeof ads==="object"){const valid={};["network","banner_enabled","banner_html","revive_enabled","revive_url","interstitial_enabled","interstitial_url","max_revives","revive_fallback_ms"].forEach(key=>{if(ads[key]!==undefined)valid[key]=ads[key]});if(Object.keys(valid).length)next.ads_config={...(next.ads_config||{}),...valid}}
- SK_CONFIG=next;skRenderConfig();
+ SK_CONFIG=next;if(next.ads_config)skApplyAds(next.ads_config);skRenderConfig();
 }
 async function loadAdminContent(){
  let cached={};
