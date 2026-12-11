@@ -420,7 +420,7 @@ let BB_SOCIAL_LINKS=[],BB_CONTACT_SOCIAL_LINKS=[];
 function bbSocialLinkUrl(value){try{const u=new URL(String(value||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:""}catch(e){return "";}}
 function bbSocialPlatformIconUrl(raw){
  try{
-  const host=new URL(bbSocialLinkUrl(raw)).hostname.toLowerCase().replace(/^www\\./,"");
+  const host=new URL(bbSocialLinkUrl(raw)).hostname.toLowerCase().replace(/^www\./,"");
   const brands=[
    [["youtube.com","youtu.be","youtube-nocookie.com"],"youtube","FF0000"],
    [["t.me","telegram.me","telegram.org"],"telegram","26A5E4"],
