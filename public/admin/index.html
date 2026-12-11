@@ -11,6 +11,21 @@
 <section id="editor" class="hidden"><div class="panel"><b id="signedIn"></b> <button class="secondary" id="logout">Sign out</button><p id="status"></p><div class="tabs" id="tabs"></div></div>
 <div class="panel" id="docEditor"><h2 id="sectionTitle">Document</h2><label>Title</label><input id="docTitle"><label>Markdown body</label><textarea id="docBody" spellcheck="true"></textarea><label>Live preview</label><div id="preview" class="preview"></div><p class="muted" id="docUpdated"></p><button id="saveDoc">Save document</button><a class="link secondary" id="publicLink" target="_blank" rel="noopener">View public page</a></div>
 <div class="panel hidden" id="specialEditor"><h2 id="specialTitle">Settings</h2><div id="specialFields" class="grid"></div><p class="muted" id="specialUpdated"></p><button id="saveSpecial">Save settings</button></div>
+<div class="panel hidden" id="socialLinksEditor">
+ <h2>Social Links</h2>
+ <p class="muted">Links appear as icons below Share with Friends in the game. Only HTTP/HTTPS URLs are accepted.</p>
+ <div id="socialLinksStatus" class="muted" aria-live="polite"></div><div id="socialLinksList"></div>
+ <hr style="border-color:#7587bb55;margin:20px 0">
+ <h3 id="socialLinkFormHeading">Add social link</h3><input id="socialLinkDocId" type="hidden">
+ <div class="grid">
+  <div><label for="socialLinkTitle">Title</label><input id="socialLinkTitle" maxlength="50" placeholder="YouTube"></div>
+  <div><label for="socialLinkUrl">URL</label><input id="socialLinkUrl" type="url" placeholder="https://..."></div>
+  <div><label for="socialLinkIconUrl">Icon Image URL (paste)</label><input id="socialLinkIconUrl" type="url" placeholder="https://..."></div>
+  <div><label for="socialLinkOrder">Order</label><input id="socialLinkOrder" type="number" min="0" step="1" value="1"></div>
+ </div>
+ <label class="toggle"><input id="socialLinkEnabled" type="checkbox" checked> Enabled</label>
+ <button id="saveSocialLink">Save social link</button><button id="resetSocialLink" class="secondary" type="button">Clear form</button>
+</div>
 <div class="panel hidden" id="appsEditor">
  <h2>Promoted Apps</h2><p class="muted">Apps appear on the game home screen and in More Games. Icons are stored directly in Firestore; Firebase Storage is not used.</p>
  <div id="appsStatus" class="muted" aria-live="polite"></div><div id="appsList"></div>
@@ -55,12 +70,50 @@ let active="privacy",currentUser=null;
 function fieldInput(key,label,type,value){const wrap=document.createElement("div"),lab=document.createElement("label"),inp=type==="textarea"?document.createElement("textarea"):document.createElement("input");lab.textContent=label;inp.id="field_"+key;if(type!=="textarea")inp.type=type;if(type==="checkbox"){inp.checked=value!==false;wrap.className="toggle";}else inp.value=value==null?"":String(value);wrap.append(lab,inp);return wrap;}
 function showStatus(s,error=false){$("status").textContent=s;$("status").style.color=error?"#ffaaaa":"#9fe6b2";}
 function safePreview(){const raw=window.marked?marked.parse($("docBody").value):$("docBody").value;$("preview").innerHTML=DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}});}
-function renderTabs(){const host=$("tabs");host.replaceChildren();for(const [id,name] of [...Object.entries(docs),...Object.entries(special).map(([k,v])=>[k,v.title]),["apps","Promoted Apps"]]){const b=document.createElement("button");b.textContent=name;b.className=id===active?"active":"";b.onclick=()=>select(id);host.append(b);}}
+function renderTabs(){const host=$("tabs");host.replaceChildren();for(const [id,name] of [...Object.entries(docs),...Object.entries(special).map(([k,v])=>[k,v.title]),["socialLinks","Social Links"],["apps","Promoted Apps"]]){const b=document.createElement("button");b.textContent=name;b.className=id===active?"active":"";b.onclick=()=>select(id);host.append(b);}}
 async function read(id){const snap=await getDoc(doc(db,"content",id));return snap.exists()?snap.data():{};}
-async function select(id){active=id;renderTabs();const isApps=id==="apps",isDoc=!!docs[id];$("docEditor").classList.toggle("hidden",!isDoc);$("specialEditor").classList.toggle("hidden",isDoc||isApps);$("appsEditor").classList.toggle("hidden",!isApps);if(isApps){await loadApps();return;}if(isDoc){$("sectionTitle").textContent=docs[id];$("publicLink").href="../"+id+".html";const d=await read(id);$("docTitle").value=d.title||docs[id];$("docBody").value=d.body||"";$("docUpdated").textContent=d.updatedAt?"Last updated: "+new Date(d.updatedAt.toDate?.()||d.updatedAt).toLocaleString():"Not saved yet";safePreview();}else{const spec=special[id];$("specialTitle").textContent=spec.title;const d=await read(id),host=$("specialFields");host.replaceChildren();spec.fields.forEach(([k,label,type])=>host.append(fieldInput(k,label,type,d[k]??(type==="checkbox"?true:""))));$("specialUpdated").textContent=d.updatedAt?"Last updated: "+new Date(d.updatedAt.toDate?.()||d.updatedAt).toLocaleString():"Not saved yet";}}
+async function select(id){active=id;renderTabs();const isApps=id==="apps",isSocialLinks=id==="socialLinks",isDoc=!!docs[id];$("docEditor").classList.toggle("hidden",!isDoc);$("specialEditor").classList.toggle("hidden",isDoc||isApps||isSocialLinks);$("socialLinksEditor").classList.toggle("hidden",!isSocialLinks);$("appsEditor").classList.toggle("hidden",!isApps);if(isApps){await loadApps();return;}if(isSocialLinks){await loadSocialLinks();return;}if(isDoc){$("sectionTitle").textContent=docs[id];$("publicLink").href="../"+id+".html";const d=await read(id);$("docTitle").value=d.title||docs[id];$("docBody").value=d.body||"";$("docUpdated").textContent=d.updatedAt?"Last updated: "+new Date(d.updatedAt.toDate?.()||d.updatedAt).toLocaleString():"Not saved yet";safePreview();}else{const spec=special[id];$("specialTitle").textContent=spec.title;const d=await read(id),host=$("specialFields");host.replaceChildren();spec.fields.forEach(([k,label,type])=>host.append(fieldInput(k,label,type,d[k]??(type==="checkbox"?true:""))));$("specialUpdated").textContent=d.updatedAt?"Last updated: "+new Date(d.updatedAt.toDate?.()||d.updatedAt).toLocaleString():"Not saved yet";}}
 $("docBody").addEventListener("input",safePreview);
 $("saveDoc").onclick=async()=>{try{await setDoc(doc(db,"content",active),{title:$("docTitle").value.trim()||docs[active],body:$("docBody").value,updatedAt:serverTimestamp()},{merge:true});$("docUpdated").textContent="Saved just now";showStatus(docs[active]+" saved.");}catch(e){showStatus(e.message,true);}};
 $("saveSpecial").onclick=async()=>{try{const data={};for(const [k,,type] of special[active].fields)data[k]=type==="checkbox"?$("field_"+k).checked:type==="number"?(Number($("field_"+k).value)||0):$("field_"+k).value.trim();data.updatedAt=serverTimestamp();await setDoc(doc(db,"content",active),data,{merge:true});$("specialUpdated").textContent="Saved just now";showStatus(special[active].title+" saved.");}catch(e){showStatus(e.message,true);}};
+
+
+// Social Links collection: {title,url,iconUrl,order,enabled}.
+const socialLinksCol=collection(db,"social_links");
+function socialLinksStatus(message,error=false){$("socialLinksStatus").textContent=message;$("socialLinksStatus").style.color=error?"#ffaaaa":"#9fe6b2";}
+function socialLinkHttpUrl(raw){try{const u=new URL(String(raw||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:"";}catch(e){return "";}}
+function socialLinkReset(){ $("socialLinkDocId").value="";$("socialLinkFormHeading").textContent="Add social link";$("socialLinkTitle").value="";$("socialLinkUrl").value="";$("socialLinkIconUrl").value="";$("socialLinkOrder").value="1";$("socialLinkEnabled").checked=true;}
+async function loadSocialLinks(){
+ try{
+  const snap=await getDocs(socialLinksCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999));
+  const host=$("socialLinksList");host.replaceChildren();
+  if(!items.length)host.textContent="No social links added yet.";
+  const make=(label,fn,cls="secondary")=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=fn;return b;};
+  items.forEach(item=>{
+   const card=document.createElement("div");card.className="app-admin-card";
+   const icon=document.createElement("div");icon.style.cssText="width:48px;height:48px;border-radius:13px;overflow:hidden;background:#293858;display:grid;place-items:center;flex:none;color:white;font-weight:900";
+   if(socialLinkHttpUrl(item.iconUrl)){const img=document.createElement("img");img.src=socialLinkHttpUrl(item.iconUrl);img.alt="";img.style.cssText="width:100%;height:100%;object-fit:cover";img.onerror=()=>{icon.replaceChildren();icon.textContent=(item.title||"?").trim().charAt(0).toUpperCase()||"?";};icon.append(img);}else icon.textContent=(item.title||"?").trim().charAt(0).toUpperCase()||"?";
+   const meta=document.createElement("div");meta.className="meta";const title=document.createElement("b");title.textContent=item.title||"Untitled";const detail=document.createElement("small");detail.textContent=(item.enabled===false?"Disabled":"Enabled")+" · Order "+(item.order??0)+" · "+(item.url||"");meta.append(title,detail);
+   const actions=document.createElement("div");actions.className="app-actions";
+   actions.append(make("Edit",()=>{ $("socialLinkDocId").value=item.id;$("socialLinkFormHeading").textContent="Edit social link";$("socialLinkTitle").value=item.title||"";$("socialLinkUrl").value=item.url||"";$("socialLinkIconUrl").value=item.iconUrl||"";$("socialLinkOrder").value=Number(item.order)||0;$("socialLinkEnabled").checked=item.enabled!==false;window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});}));
+   actions.append(make("↑",()=>moveSocialLink(item,-1)),make("↓",()=>moveSocialLink(item,1)));
+   actions.append(make(item.enabled===false?"Enable":"Disable",()=>toggleSocialLink(item)));
+   actions.append(make("Delete",()=>deleteSocialLink(item),"danger"));
+   card.append(icon,meta,actions);host.append(card);
+  });
+  socialLinksStatus(items.length+" social link(s) loaded.");
+ }catch(e){socialLinksStatus("Could not load social links: "+e.message,true);}
+}
+async function saveSocialLink(){
+ const title=$("socialLinkTitle").value.trim(),url=socialLinkHttpUrl($("socialLinkUrl").value),iconRaw=$("socialLinkIconUrl").value.trim(),iconUrl=iconRaw?socialLinkHttpUrl(iconRaw):"";
+ if(!title){socialLinksStatus("Enter a title.",true);return;}if(!url){socialLinksStatus("Enter a valid HTTP/HTTPS URL.",true);return;}if(iconRaw&&!iconUrl){socialLinksStatus("Icon URL must use HTTP/HTTPS.",true);return;}
+ const data={title,url,iconUrl,order:Math.max(0,Number($("socialLinkOrder").value)||0),enabled:$("socialLinkEnabled").checked,updatedAt:serverTimestamp()};
+ try{const id=$("socialLinkDocId").value;if(id)await setDoc(doc(db,"social_links",id),data,{merge:true});else await setDoc(doc(socialLinksCol),data);socialLinkReset();await loadSocialLinks();socialLinksStatus("Social link saved.");}catch(e){socialLinksStatus("Save failed: "+e.message,true);}
+}
+async function toggleSocialLink(item){try{await updateDoc(doc(db,"social_links",item.id),{enabled:item.enabled===false,updatedAt:serverTimestamp()});await loadSocialLinks();}catch(e){socialLinksStatus(e.message,true);}}
+async function deleteSocialLink(item){if(!confirm("Delete "+item.title+"?"))return;try{await deleteDoc(doc(db,"social_links",item.id));await loadSocialLinks();socialLinksStatus("Social link deleted.");}catch(e){socialLinksStatus(e.message,true);}}
+async function moveSocialLink(item,delta){try{const snap=await getDocs(socialLinksCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999)),i=items.findIndex(x=>x.id===item.id),j=i+delta;if(j<0||j>=items.length)return;const a=items[i],b=items[j];await Promise.all([updateDoc(doc(db,"social_links",a.id),{order:Number(b.order)||j,updatedAt:serverTimestamp()}),updateDoc(doc(db,"social_links",b.id),{order:Number(a.order)||i,updatedAt:serverTimestamp()})]);await loadSocialLinks();}catch(e){socialLinksStatus(e.message,true);}}
+$("saveSocialLink").onclick=saveSocialLink;$("resetSocialLink").onclick=socialLinkReset;
 
 // Promoted apps are managed as documents in the Firestore apps collection.
 const appsCol=collection(db,"apps");
