@@ -40,8 +40,8 @@ jobs:
 
           source = manifest.read_text()
           permission = '    <uses-permission android:name="android.permission.INTERNET" />'
-          if not re.search(r'<uses-permission\\b[^>]*android:name=[\"\\']android\\.permission\\.INTERNET[\"\\']', source):
-              source = re.sub(r'(<manifest\\b[^>]*>)', r'\\1\\n' + permission, source, count=1)
+          if not re.search(r'<uses-permission\b[^>]*android:name=[\"\']android\.permission\.INTERNET[\"\']', source):
+              source = re.sub(r'(<manifest\b[^>]*>)', r'\\1\\n' + permission, source, count=1)
               manifest.write_text(source)
           print("INTERNET permission present in generated release manifest")
           PY
