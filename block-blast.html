@@ -178,16 +178,16 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 /* SK Studio dynamic hub */
 #moreSettingsModal{position:fixed;inset:0;z-index:10000!important;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.97);padding:18px;pointer-events:auto}
 #moreSettingsModal.show{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-#moreSettingsModal .sk-panel{touch-action:pan-y;position:relative;z-index:10001;display:flex;flex-direction:column;width:min(94vw,440px);height:min(86vh,760px);max-height:86vh;overflow:hidden;border:2px solid #a8b7ff;border-radius:18px;padding:14px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}#skMainView{display:flex;flex:1;min-height:0;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 4px}#skClose{position:sticky;bottom:0;z-index:4;flex:none;width:100%;min-height:46px;margin-top:12px;box-shadow:0 -8px 14px #282d43}
+#moreSettingsModal .sk-panel{touch-action:pan-y;position:relative;z-index:10001;display:flex;flex-direction:column;width:min(94vw,440px);height:min(86vh,760px);max-height:86vh;overflow:hidden;border:2px solid #a8b7ff;border-radius:18px;padding:14px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}#skMainView{display:flex;flex:1;min-height:0;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 30px}#skClose{position:sticky;bottom:0;z-index:4;flex:none;width:100%;min-height:46px;margin-top:12px;box-shadow:0 -8px 14px #282d43}
 #moreSettingsModal h2{margin:0 0 8px;color:#ffd34d;font-size:27px}
 #moreSettingsModal h3{margin:18px 0 8px;color:#ffe08a;font-size:17px}
 #moreSettingsModal p{margin:6px 0;color:#eee;line-height:1.4;white-space:pre-wrap}
-#moreSettingsModal .sk-list{display:grid;gap:8px}.sk-social-row{display:flex;flex-wrap:wrap;gap:10px;padding:8px 2px 4px}.sk-social-button{width:52px;height:52px;flex:0 0 52px;padding:0;border:1px solid #ffffff55;border-radius:15px;background:linear-gradient(145deg,#526b9e,#27385d);display:grid;place-items:center;overflow:hidden;box-shadow:0 3px 8px #0004}.sk-social-image{width:100%;height:100%;object-fit:cover}.sk-social-fallback{width:100%;height:100%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:900}
+#moreSettingsModal .sk-list{display:grid;gap:8px}.sk-social-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;padding:8px 2px 4px}.sk-social-button{width:52px;height:52px;flex:0 0 52px;padding:0;border:1px solid #ffffff55;border-radius:15px;background:linear-gradient(145deg,#526b9e,#27385d);display:grid;place-items:center;overflow:hidden;box-shadow:0 3px 8px #0004}.sk-social-image{width:100%;height:100%;object-fit:cover}.sk-social-fallback{width:100%;height:100%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:900}
 #moreSettingsModal .sk-item{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:7px 10px;border-radius:10px;background:#ffffff18;border:1px solid #ffffff25}#moreSettingsModal .sk-item>div:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:8px}#moreSettingsModal .sk-item b{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#moreSettingsModal .sk-item .btn,#moreSettingsModal .sk-item>a{flex:0 0 72px;min-width:72px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;margin:0;padding:8px 10px}
 #moreSettingsModal .sk-item b{display:block}
 #moreSettingsModal .sk-badge{font-size:10px;font-weight:900;color:#222;background:#ffd34d;padding:3px 6px;border-radius:5px;margin-left:5px}
 #moreSettingsModal .sk-item a{color:#9fe4ff;font-weight:800;text-decoration:none;white-space:nowrap}
-#skRemoteStatus{flex:none;margin:6px 2px 0!important;color:#aeb8d0!important;font-size:10px!important;line-height:1.25!important;opacity:.78;overflow-wrap:anywhere}#skSocialStatus{flex:none;margin:3px 2px 0!important;color:#aeb8d0!important;font-size:10px!important;line-height:1.25!important;opacity:.78;overflow-wrap:anywhere}#moreSettingsModal .sk-close{margin-top:16px}#legalModal{display:none}#legalModal[style*="display: block"]{display:block!important}#legalModal #skPolicyText{display:block;max-height:calc(86vh - 112px);overflow-y:auto;overscroll-behavior:contain;white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere;padding:4px 2px}
+#moreSettingsModal .sk-close{margin-top:16px}#legalModal{display:none}#legalModal[style*="display: block"]{display:block!important}#legalModal #skPolicyText{display:block;max-height:calc(86vh - 112px);overflow-y:auto;overscroll-behavior:contain;white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere;padding:4px 2px}
 #legalModal[style*="display: block"]{display:flex!important;flex-direction:column;max-height:calc(86vh - 36px)}#legalModal #skPolicyText{flex:1;min-height:0;max-height:none}#skPolicyBack{position:sticky;bottom:0;flex:none;z-index:2}
 
 /* ===== Firestore Promoted Apps / More Games ===== */
@@ -260,8 +260,6 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
    <h3 id="skInfoHeading" hidden>Game Information & Legal</h3><div class="sk-list" id="skInfoList"></div>
    <button class="btn sk-close" id="skClose">Close</button>
   </div>
-  <p id="skRemoteStatus" aria-live="polite">Last updated: not yet, source: pending</p>
-  <p id="skSocialStatus" aria-live="polite">Social: 0 links, source: cache, not yet</p>
   <div id="legalModal" style="display:none">
    <h2 id="skPolicyTitle">Privacy Policy</h2>
    <div id="skPolicyText"></div>
@@ -332,9 +330,6 @@ const AD_CONFIG={
 };
 
 /* ===== SK STUDIO: Firebase live config + offline cache ===== */
-const SK_FIREBASE_URL="https://block-blast-control-default-rtdb.asia-southeast1.firebasedatabase.app";
-const SK_CONFIG_PATH="sk_studio_config";
-const SK_CACHE_KEY="sk_studio_config_cache";
 const BB_FIRESTORE_PROJECT_ID="block-blast-control";
 const BB_FIRESTORE_API_KEY="AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c";
 const BB_APPS_CACHE_KEY="bb_promoted_apps_cache_v3";
@@ -442,9 +437,7 @@ const BB_REMOTE_ERRORS={};
 function bbSetRemoteStatus(source,error=""){
  if(source==="server"||source==="cache"){BB_REMOTE_STATUS.updatedAt=Date.now();BB_REMOTE_STATUS.source=source;}
  BB_REMOTE_STATUS.error=String(error||"").slice(0,180);
- const el=bbById("skRemoteStatus");if(!el)return;
- const time=BB_REMOTE_STATUS.updatedAt?new Date(BB_REMOTE_STATUS.updatedAt).toLocaleTimeString():"not yet";
- el.textContent="Last updated: "+time+", source: "+BB_REMOTE_STATUS.source+(BB_REMOTE_STATUS.error?" · "+BB_REMOTE_STATUS.error:"");
+ console.debug("[Live content] status",{source:BB_REMOTE_STATUS.source,error:BB_REMOTE_STATUS.error||""});
 }
 function bbRemoteError(label,error,key="remote"){
  const message=label+": "+String(error&&error.message||error||"request failed");
@@ -506,10 +499,7 @@ function bbSetSocialStatus(source,error=""){
  if(source==="server"||source==="cache")BB_SOCIAL_STATUS.source=source;
  if(source==="server"||source==="cache")BB_SOCIAL_STATUS.updatedAt=Date.now();
  BB_SOCIAL_STATUS.error=String(error||"").slice(0,180);
- const el=bbById("skSocialStatus");if(!el)return;
- const time=BB_SOCIAL_STATUS.updatedAt?new Date(BB_SOCIAL_STATUS.updatedAt).toLocaleTimeString():"not yet";
- const visibilityOff=!skIsVisible("showSocialLinks");
- el.textContent="Social: "+BB_SOCIAL_LINKS.length+" links, source: "+BB_SOCIAL_STATUS.source+", "+time+(BB_SOCIAL_STATUS.error?" · "+BB_SOCIAL_STATUS.error:visibilityOff&&BB_SOCIAL_LINKS.length?" · hidden by admin visibility setting":"");
+ console.debug("[Firestore social_links] status",{count:BB_SOCIAL_LINKS.length,source:BB_SOCIAL_STATUS.source,error:BB_SOCIAL_STATUS.error||""});
 }
 async function bbFetchSocialLinksPage(pageToken=""){
  const base="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/social_links?pageSize=100";
@@ -681,7 +671,7 @@ function skRenderPolicyText(host,value){
 }
 function skIsVisible(key){const v=SK_CONFIG&&SK_CONFIG.visibility;return !v||v[key]!==false}
 let BB_APP_INFO=null;
-function skRenderVersion(){const about=bbById("skAbout"),value=bbById("skVersionValue"),label=BB_APP_INFO&&BB_APP_INFO.version?BB_APP_INFO.version+" (build "+(BB_APP_INFO.build||"0")+")":(window.AppBridge?"Loading installed version…":"web");if(about)about.textContent="Version: "+label;if(value)value.textContent=label}
+function skRenderVersion(){const about=bbById("skAbout"),version=BB_APP_INFO&&typeof BB_APP_INFO.version==="string"?BB_APP_INFO.version.trim():"";if(about)about.textContent=version?"Version "+version:""}
 window.bbSetAppInfo=function(info){BB_APP_INFO=info&&typeof info==="object"?info:null;skRenderVersion()};
 function skOpenExternal(url){const raw=String(url||"").trim(),safe=/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(raw)?raw:skSafeUrl(raw);if(!safe)return;try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"openUrl",url:safe}));return}}catch(e){}try{window.open(safe,"_blank","noopener,noreferrer")}catch(e){}}
 function skAddContactAction(host,label,url,kind){const row=skNode("div","sk-item"),left=skNode("div",""),title=skNode("b","",label),btn=skNode("button","btn ghost","Open");left.appendChild(title);btn.type="button";btn.addEventListener("click",()=>{if(kind==="email"){try{location.href=url}catch(e){}}else skOpenExternal(url)});row.append(left,btn);host.appendChild(row)}
@@ -716,7 +706,7 @@ async function skOpenContact(){
  for(const key of ["instagram","youtube","telegram"]){const value=String(c[key]||social[key]||"").trim();if(value)links.push({label:key[0].toUpperCase()+key.slice(1),url:value})}
  host.replaceChildren();
  if(links.length)links.forEach(x=>skAddContactAction(host,x.label,x.url,x.kind));
- else host.textContent=loadError?"Could not load contact details. Check your internet connection and try again.":"Contact details coming soon";
+ else host.textContent="Contact details coming soon";
 }
 function skOpenPolicy(kind){
  if(kind==="contact"){skOpenContact();return}
@@ -836,17 +826,6 @@ function skApplyAds(a){
  AD_CONFIG.interstitialEnabled=a.interstitial_enabled!==false&&network!=="none";if(window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner();
 }
 function skApplyConfig(c){if(!c||typeof c!=="object")return;SK_CONFIG={...SK_CONFIG,...c};if(c.ads_config)skApplyAds(c.ads_config);skRenderConfig()}
-async function loadSKStudioConfig(){
- let hadCache=false;
- try{const cached=JSON.parse(localStorage.getItem(SK_CACHE_KEY)||"null");if(cached){hadCache=true;skApplyConfig(cached)}}catch(error){console.warn("[RTDB config] cache read failed",error)}
- if(hadCache)bbSetRemoteStatus("cache");
- try{
-  const url=SK_FIREBASE_URL.replace(/\/$/,"")+"/"+SK_CONFIG_PATH+".json";
-  const response=await bbFetchWithTimeout(url+"?ts="+Date.now(),{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status+" "+(await response.text()).slice(0,500));
-  const data=await response.json();if(data&&typeof data==="object"){try{localStorage.setItem(SK_CACHE_KEY,JSON.stringify(data))}catch(error){console.warn("[RTDB config] cache write failed",error)}skApplyConfig(data);bbRemoteSuccess("rtdb");bbSetRemoteStatus("server");console.info("[RTDB config] server refresh OK");return true}
-  throw new Error("Unexpected RTDB config response");
- }catch(error){bbRemoteError("RTDB config refresh failed",error,"rtdb");return false}
-}
 function bbDecodeContentDocument(doc){
  const fields=doc&&doc.fields||{},out={};Object.keys(fields).forEach(k=>{out[k]=bbFirestoreValue(fields[k])});return out;
 }
@@ -887,7 +866,7 @@ async function loadAdminContent(){
  bbRemoteError("Firestore content refresh failed",error,"content");return false;
 }
 async function bbRefreshRemoteContent(){
- const results=await Promise.allSettled([loadSKStudioConfig(),loadAdminContent(),bbLoadSocialLinks(),bbLoadPromotedApps()]);
+ const results=await Promise.allSettled([loadAdminContent(),bbLoadSocialLinks(),bbLoadPromotedApps()]);
  const failed=results.filter(x=>x.status==="rejected"||(x.status==="fulfilled"&&x.value===false)).length;
  const errors=Object.values(BB_REMOTE_ERRORS);if(errors.length)bbSetRemoteStatus(BB_REMOTE_STATUS.source,errors.join(" | "));
  if(failed)console.warn("[Live content] refresh completed with failures",{failed,total:results.length,errors,results});
