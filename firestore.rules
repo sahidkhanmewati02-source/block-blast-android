@@ -3,8 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isSingleAdmin() {
       return request.auth != null
-        && request.auth.token.email == "sahidkhanmewati02@gmail.com"
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email == "sahidkhanmewati02@gmail.com";
     }
     match /content/{documentId} {
       allow get: if documentId in [
