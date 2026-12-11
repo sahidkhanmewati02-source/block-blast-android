@@ -418,6 +418,7 @@ async function bbFetchWithTimeout(url,options={}){
 }
 
 let BB_REMOTE_STATUS={updatedAt:0,source:"pending",error:""};
+const BB_REMOTE_ERRORS={};
 function bbSetRemoteStatus(source,error=""){
  if(source==="server"||source==="cache"){BB_REMOTE_STATUS.updatedAt=Date.now();BB_REMOTE_STATUS.source=source;}
  BB_REMOTE_STATUS.error=String(error||"").slice(0,180);
@@ -425,10 +426,11 @@ function bbSetRemoteStatus(source,error=""){
  const time=BB_REMOTE_STATUS.updatedAt?new Date(BB_REMOTE_STATUS.updatedAt).toLocaleTimeString():"not yet";
  el.textContent="Last updated: "+time+", source: "+BB_REMOTE_STATUS.source+(BB_REMOTE_STATUS.error?" · "+BB_REMOTE_STATUS.error:"");
 }
-function bbRemoteError(label,error){
+function bbRemoteError(label,error,key="remote"){
  const message=label+": "+String(error&&error.message||error||"request failed");
- console.error("[Live content] "+message,error||"");bbSetRemoteStatus(BB_REMOTE_STATUS.source,message);
+ BB_REMOTE_ERRORS[key]=message;console.error("[Live content] "+message,error||"");bbSetRemoteStatus(BB_REMOTE_STATUS.source,message);
 }
+function bbRemoteSuccess(key){delete BB_REMOTE_ERRORS[key];}
 let BB_SOCIAL_LINKS=[];
 function bbSocialLinkUrl(value){try{const u=new URL(String(value||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:""}catch(e){return "";}}
 function bbSocialPlatformIconUrl(raw){
@@ -490,8 +492,8 @@ async function bbLoadSocialLinks(){
   const data=JSON.parse(body);if(!data||(!Array.isArray(data.documents)&&data.documents!==undefined))throw new Error("Unexpected Firestore social_links response shape");
   const items=Array.isArray(data.documents)?data.documents.map(bbSocialLinksFromFirestore).filter(x=>x.title&&x.url):[];
   BB_SOCIAL_LINKS=items;try{localStorage.setItem(BB_SOCIAL_LINKS_CACHE_KEY,JSON.stringify(items))}catch(error){console.warn("[Firestore social_links] cache write failed",error)}
-  bbRenderSocialLinks();bbSetRemoteStatus("server");console.info("[Firestore social_links] server refresh OK",{count:items.length,project:BB_FIRESTORE_PROJECT_ID});return true;
- }catch(error){bbRemoteError("Firestore social_links refresh failed",error);bbRenderSocialLinks();return false}
+  bbRenderSocialLinks();bbRemoteSuccess("social_links");bbSetRemoteStatus("server");console.info("[Firestore social_links] server refresh OK",{count:items.length,project:BB_FIRESTORE_PROJECT_ID});return true;
+ }catch(error){bbRemoteError("Firestore social_links refresh failed",error,"social_links");bbRenderSocialLinks();return false}
 }
 function skRenderSocialLinks(info){bbRenderSocialLinks();}
 
@@ -502,8 +504,8 @@ async function bbLoadPromotedApps(){
   const response=await bbFetchWithTimeout(url,{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status+" "+(await response.text()).slice(0,500));
   const data=await response.json(),apps=Array.isArray(data.documents)?data.documents.map(bbAppFromFirestore):[];
   BB_PROMOTED_APPS=apps;try{localStorage.setItem(BB_APPS_CACHE_KEY,JSON.stringify(apps))}catch(error){console.warn("[Firestore apps] cache write failed",error)}
-  bbRenderPromotedApps();bbSetRemoteStatus("server");return true;
- }catch(error){bbRemoteError("Firestore apps refresh failed",error);bbRenderPromotedApps();return false}
+  bbRenderPromotedApps();bbRemoteSuccess("apps");bbSetRemoteStatus("server");return true;
+ }catch(error){bbRemoteError("Firestore apps refresh failed",error,"apps");bbRenderPromotedApps();return false}
 }
 let SK_CONFIG={};
 function skSafeUrl(v){try{const u=new URL(String(v||""),location.href);return ["https:","http:"].includes(u.protocol)?u.href:""}catch(e){return ""}}
@@ -768,18 +770,18 @@ async function loadSKStudioConfig(){
  try{
   const url=SK_FIREBASE_URL.replace(/\/$/,"")+"/"+SK_CONFIG_PATH+".json";
   const response=await bbFetchWithTimeout(url+"?ts="+Date.now(),{method:"GET",cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status+" "+(await response.text()).slice(0,500));
-  const data=await response.json();if(data&&typeof data==="object"){try{localStorage.setItem(SK_CACHE_KEY,JSON.stringify(data))}catch(error){console.warn("[RTDB config] cache write failed",error)}skApplyConfig(data);bbSetRemoteStatus("server");console.info("[RTDB config] server refresh OK");return true}
+  const data=await response.json();if(data&&typeof data==="object"){try{localStorage.setItem(SK_CACHE_KEY,JSON.stringify(data))}catch(error){console.warn("[RTDB config] cache write failed",error)}skApplyConfig(data);bbRemoteSuccess("rtdb");bbSetRemoteStatus("server");console.info("[RTDB config] server refresh OK");return true}
   throw new Error("Unexpected RTDB config response");
- }catch(error){bbRemoteError("RTDB config refresh failed",error);return false}
+ }catch(error){bbRemoteError("RTDB config refresh failed",error,"rtdb");return false}
 }
 function bbDecodeContentDocument(doc){
  const fields=doc&&doc.fields||{},out={};Object.keys(fields).forEach(k=>{out[k]=bbFirestoreValue(fields[k])});return out;
 }
 function bbApplyAdminContent(docs){
  const get=id=>docs&&docs[id]&&typeof docs[id]==="object"?docs[id]:{},next={...SK_CONFIG};
- const overrideText=(key,doc)=>{const value=typeof doc.body==="string"&&doc.body.trim()?doc.body:(typeof doc.text==="string"&&doc.text.trim()?doc.text:"");if(value)next[key]=value};
+ const overrideText=(key,doc)=>{if(Object.prototype.hasOwnProperty.call(doc,"body")&&typeof doc.body==="string")next[key]=doc.body;else if(Object.prototype.hasOwnProperty.call(doc,"text")&&typeof doc.text==="string")next[key]=doc.text};
  overrideText("privacy_policy_text",get("privacy"));overrideText("terms_text",get("terms"));overrideText("about_text",get("about"));overrideText("licenses_text",get("licenses"));
- const mergeStrings=(key,doc)=>{if(!doc||typeof doc!=="object")return;const prior=next[key]&&typeof next[key]==="object"?next[key]:{},valid={};Object.entries(doc).forEach(([name,value])=>{if(typeof value==="string"&&value.trim())valid[name]=value.trim()});if(Object.keys(valid).length)next[key]={...prior,...valid}};
+ const mergeStrings=(key,doc)=>{if(!doc||typeof doc!=="object")return;const prior=next[key]&&typeof next[key]==="object"?next[key]:{},valid={};Object.entries(doc).forEach(([name,value])=>{if(typeof value==="string")valid[name]=value.trim()});if(Object.keys(valid).length)next[key]={...prior,...valid}};
  mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));bbMergeContactSocialLinks(next.contact);
  const visibility=get("visibility");if(visibility&&typeof visibility==="object"){const valid={};Object.entries(visibility).forEach(([key,value])=>{if(typeof value==="boolean")valid[key]=value});if(Object.keys(valid).length)next.visibility={...(next.visibility||{}),...valid}}
  const ads=get("ads");if(ads&&typeof ads==="object"){const valid={};["network","banner_enabled","banner_html","revive_enabled","revive_url","interstitial_enabled","interstitial_url","max_revives","revive_fallback_ms"].forEach(key=>{if(ads[key]!==undefined)valid[key]=ads[key]});if(Object.keys(valid).length)next.ads_config={...(next.ads_config||{}),...valid}}
@@ -804,16 +806,17 @@ async function loadAdminContent(){
  }));
  if(succeeded){
   try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){console.warn("[Firestore content] cache write failed:",error)}
-  bbApplyAdminContent(docs);bbSetRemoteStatus("server",failed?"Some settings could not refresh ("+failed+" failed)":"");
+  bbApplyAdminContent(docs);if(failed){const msg="Some content settings failed ("+failed+" of "+ids.length+")";BB_REMOTE_ERRORS.content=msg;bbSetRemoteStatus("server",msg)}else{bbRemoteSuccess("content");bbSetRemoteStatus("server")}
   console.info("[Firestore content] server refresh complete",{project:BB_FIRESTORE_PROJECT_ID,success:succeeded,failed});return failed===0;
  }
  const error=new Error("All "+ids.length+" Firestore content documents failed. Check network, API key restrictions, CORS and Firestore rules.");
- bbRemoteError("Firestore content refresh failed",error);return false;
+ bbRemoteError("Firestore content refresh failed",error,"content");return false;
 }
 async function bbRefreshRemoteContent(){
  const results=await Promise.allSettled([loadSKStudioConfig(),loadAdminContent(),bbLoadSocialLinks(),bbLoadPromotedApps()]);
  const failed=results.filter(x=>x.status==="rejected"||(x.status==="fulfilled"&&x.value===false)).length;
- if(failed)console.warn("[Live content] refresh completed with failures",{failed,total:results.length,results});
+ const errors=Object.values(BB_REMOTE_ERRORS);if(errors.length)bbSetRemoteStatus(BB_REMOTE_STATUS.source,errors.join(" | "));
+ if(failed)console.warn("[Live content] refresh completed with failures",{failed,total:results.length,errors,results});
  return failed===0;
 }
 window.SKAds={
@@ -1897,10 +1900,7 @@ bbSafeStartup("build",build);
 bbSafeStartup("built-in settings",skRenderConfig);
 bbSafeStartup("banner",initBanner);
 bbSafeStartup("layout",layout);
-bbSafeStartup("settings config",()=>loadSKStudioConfig());
-bbSafeStartup("admin content",()=>loadAdminContent());
-bbSafeStartup("promoted apps",bbLoadPromotedApps);
-bbSafeStartup("social links",bbLoadSocialLinks);
+bbSafeStartup("live remote content",()=>bbRefreshRemoteContent());
 bbSafeStartup("game boot",boot);
 })();
 </script>
