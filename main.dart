@@ -76,7 +76,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         return;
       }
       final uri = Uri.tryParse(rawUrl);
-      if (uri == null || uri.scheme != 'https') return;
+      if (uri == null || !['http', 'https'].contains(uri.scheme.toLowerCase()) || uri.host.isEmpty) return;
       if (uri.host == 'play.google.com' && uri.path == '/store/apps/details' && (uri.queryParameters['id'] ?? '').isNotEmpty) {
         final marketUri = Uri(scheme: 'market', host: 'details', queryParameters: {'id': uri.queryParameters['id']!});
         if (await launchUrl(marketUri, mode: LaunchMode.externalApplication)) return;
