@@ -18,9 +18,9 @@
  <hr style="border-color:#7587bb55;margin:20px 0">
  <h3 id="socialLinkFormHeading">Add social link</h3><input id="socialLinkDocId" type="hidden">
  <div class="grid">
-  <div><label for="socialLinkTitle">Title</label><input id="socialLinkTitle" maxlength="50" placeholder="YouTube"></div>
-  <div><label for="socialLinkUrl">URL</label><input id="socialLinkUrl" type="url" placeholder="https://..."></div>
-  <div><label for="socialLinkIconUrl">Custom Icon Image URL (optional)</label><input id="socialLinkIconUrl" type="url" placeholder="Leave blank to auto-detect from link"></div>
+  <div><label for="socialLinkTitle">Title</label><input id="socialLinkTitle" name="sk_social_link_title" type="text" maxlength="50" placeholder="YouTube" autocomplete="off" autocapitalize="off" spellcheck="false" readonly data-lpignore="true"></div>
+  <div><label for="socialLinkUrl">URL</label><input id="socialLinkUrl" name="sk_social_link_url" type="url" placeholder="https://..." autocomplete="off" autocapitalize="off" spellcheck="false" readonly data-lpignore="true"></div>
+  <div><label for="socialLinkIconUrl">Custom Icon Image URL (optional)</label><input id="socialLinkIconUrl" name="sk_social_link_icon_url" type="url" placeholder="Leave blank to auto-detect from link" autocomplete="off" autocapitalize="off" spellcheck="false" readonly data-lpignore="true"></div>
   <div><label for="socialLinkOrder">Order</label><input id="socialLinkOrder" type="number" min="0" step="1" value="1"></div>
  </div>
  <label class="toggle"><input id="socialLinkEnabled" type="checkbox" checked> Enabled</label>
@@ -137,6 +137,8 @@ async function saveSocialLink(){
 async function toggleSocialLink(item){try{await updateDoc(doc(db,"social_links",item.id),{enabled:item.enabled===false,updatedAt:serverTimestamp()});await loadSocialLinks();}catch(e){socialLinksStatus(e.message,true);}}
 async function deleteSocialLink(item){if(!confirm("Delete "+item.title+"?"))return;try{await deleteDoc(doc(db,"social_links",item.id));await loadSocialLinks();socialLinksStatus("Social link deleted.");}catch(e){socialLinksStatus(e.message,true);}}
 async function moveSocialLink(item,delta){try{const snap=await getDocs(socialLinksCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.order)||999)-(Number(b.order)||999)),i=items.findIndex(x=>x.id===item.id),j=i+delta;if(j<0||j>=items.length)return;const a=items[i],b=items[j];await Promise.all([updateDoc(doc(db,"social_links",a.id),{order:Number.isFinite(Number(b.order))?Number(b.order):j,updatedAt:serverTimestamp()}),updateDoc(doc(db,"social_links",b.id),{order:Number.isFinite(Number(a.order))?Number(a.order):i,updatedAt:serverTimestamp()})]);await loadSocialLinks();}catch(e){socialLinksStatus(e.message,true);}}
+["socialLinkTitle","socialLinkUrl","socialLinkIconUrl"].forEach(id=>{const input=$(id);if(input){input.addEventListener("focus",()=>{input.readOnly=false;},{once:true});input.addEventListener("pointerdown",()=>{input.readOnly=false;},{once:true});}});
+socialLinkReset();
 $("saveSocialLink").onclick=saveSocialLink;$("resetSocialLink").onclick=socialLinkReset;
 
 // Promoted apps are managed as documents in the Firestore apps collection.
