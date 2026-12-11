@@ -178,11 +178,11 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 /* SK Studio dynamic hub */
 #moreSettingsModal{position:fixed;inset:0;z-index:10000!important;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.97);padding:18px;pointer-events:auto}
 #moreSettingsModal.show{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-#moreSettingsModal .sk-panel{touch-action:pan-y;position:relative;z-index:10001;width:min(94vw,440px);max-height:86vh;overflow:auto;border:2px solid #a8b7ff;border-radius:18px;padding:18px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}
+#moreSettingsModal .sk-panel{touch-action:pan-y;position:relative;z-index:10001;display:flex;flex-direction:column;width:min(94vw,440px);height:min(86vh,760px);max-height:86vh;overflow:hidden;border:2px solid #a8b7ff;border-radius:18px;padding:14px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}#skMainView{display:flex;flex:1;min-height:0;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 4px}#skClose{position:sticky;bottom:0;z-index:4;flex:none;width:100%;min-height:46px;margin-top:12px;box-shadow:0 -8px 14px #282d43}
 #moreSettingsModal h2{margin:0 0 8px;color:#ffd34d;font-size:27px}
 #moreSettingsModal h3{margin:18px 0 8px;color:#ffe08a;font-size:17px}
 #moreSettingsModal p{margin:6px 0;color:#eee;line-height:1.4;white-space:pre-wrap}
-#moreSettingsModal .sk-list{display:grid;gap:8px}
+#moreSettingsModal .sk-list{display:grid;gap:8px}.sk-social-row{display:flex;flex-wrap:wrap;gap:10px;padding:8px 2px 4px}.sk-social-button{width:52px;height:52px;flex:0 0 52px;padding:0;border:1px solid #ffffff55;border-radius:15px;background:linear-gradient(145deg,#526b9e,#27385d);display:grid;place-items:center;overflow:hidden;box-shadow:0 3px 8px #0004}.sk-social-image{width:100%;height:100%;object-fit:cover}.sk-social-fallback{width:100%;height:100%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:900}
 #moreSettingsModal .sk-item{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:7px 10px;border-radius:10px;background:#ffffff18;border:1px solid #ffffff25}#moreSettingsModal .sk-item>div:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:8px}#moreSettingsModal .sk-item b{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#moreSettingsModal .sk-item .btn,#moreSettingsModal .sk-item>a{flex:0 0 72px;min-width:72px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;margin:0;padding:8px 10px}
 #moreSettingsModal .sk-item b{display:block}
 #moreSettingsModal .sk-badge{font-size:10px;font-weight:900;color:#222;background:#ffd34d;padding:3px 6px;border-radius:5px;margin-left:5px}
@@ -336,6 +336,7 @@ const SK_CACHE_KEY="sk_studio_config_cache";
 const BB_FIRESTORE_PROJECT_ID="block-blast-control";
 const BB_FIRESTORE_API_KEY="AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c";
 const BB_APPS_CACHE_KEY="bb_promoted_apps_cache_v3";
+const BB_SOCIAL_LINKS_CACHE_KEY="bb_social_links_cache_v1";
 const BB_ADMIN_CONTENT_CACHE_KEY="bb_admin_content_cache_v1";
 try{["bb_promoted_apps_cache","bb_promoted_apps_cache_v1","bb_promoted_apps_cache_v2"].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let BB_PROMOTED_APPS=[];
@@ -414,6 +415,66 @@ async function bbFetchWithTimeout(url,options={}){
   return await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(new Error("Remote request timed out after 5 seconds"))},5000)})]);
  }finally{clearTimeout(timer)}
 }
+
+let BB_SOCIAL_LINKS=[],BB_CONTACT_SOCIAL_LINKS=[];
+function bbSocialLinkUrl(value){try{const u=new URL(String(value||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:""}catch(e){return "";}}
+function bbSocialPlatformIconUrl(raw){
+ try{
+  const host=new URL(bbSocialLinkUrl(raw)).hostname.toLowerCase().replace(/^www\./,"");
+  const brands=[
+   [["youtube.com","youtu.be","youtube-nocookie.com"],"youtube","FF0000"],
+   [["t.me","telegram.me","telegram.org"],"telegram","26A5E4"],
+   [["instagram.com"],"instagram","E4405F"],
+   [["facebook.com","fb.com","fb.watch"],"facebook","0866FF"],
+   [["discord.com","discord.gg"],"discord","5865F2"],
+   [["x.com","twitter.com"],"x","FFFFFF"],
+   [["twitch.tv"],"twitch","9146FF"],
+   [["whatsapp.com","wa.me"],"whatsapp","25D366"],
+   [["reddit.com"],"reddit","FF4500"],
+   [["linkedin.com"],"linkedin","0A66C2"],
+   [["snapchat.com"],"snapchat","FFFC00"]
+  ];
+  for(const [domains,slug,color] of brands)if(domains.some(d=>host===d||host.endsWith("."+d)))return "https://cdn.simpleicons.org/"+slug+"/"+color;
+  return "https://www.google.com/s2/favicons?domain="+encodeURIComponent(host)+"&sz=128";
+ }catch(e){return "";}
+}
+function bbSocialLinksFromFirestore(doc){const x=bbDecodeContentDocument(doc);return {id:String(doc.name||"").split("/").pop(),title:String(x.title||""),url:bbSocialLinkUrl(x.url),iconUrl:bbSocialLinkUrl(x.iconUrl),order:Number(x.order)||0,enabled:x.enabled!==false};}
+function bbContactSocialItems(contact){
+ const c=contact&&typeof contact==="object"?contact:{},out=[];
+ [["Website","website"],["Instagram","instagram"],["YouTube","youtube"],["Telegram","telegram"]].forEach(([title,key],i)=>{
+  const url=bbSocialLinkUrl(c[key]);if(url)out.push({id:"contact-"+key,title,url,iconUrl:"",order:900+i,enabled:true});
+ });
+ return out;
+}
+function bbMergeContactSocialLinks(contact){
+ BB_CONTACT_SOCIAL_LINKS=bbContactSocialItems(contact);bbRenderSocialLinks();
+}
+function bbRenderSocialLinks(){
+ const info=bbById("skInfoList");if(!info)return;
+ const old=bbById("skSocialLinksRow");if(old)old.remove();
+ const unique=new Map();[...BB_CONTACT_SOCIAL_LINKS,...BB_SOCIAL_LINKS].filter(x=>x&&x.enabled&&x.title&&bbSocialLinkUrl(x.url)).forEach(x=>unique.set(bbSocialLinkUrl(x.url),x));const items=[...unique.values()].sort((a,b)=>(Number.isFinite(Number(a.order))?Number(a.order):999)-(Number.isFinite(Number(b.order))?Number(b.order):999));
+ if(!items.length)return;
+ const row=skNode("div","sk-social-row");row.id="skSocialLinksRow";row.setAttribute("aria-label","Social links");
+ items.forEach(item=>{
+  const btn=skNode("button","sk-social-button");btn.type="button";btn.setAttribute("aria-label",item.title);btn.title=item.title;
+  const fallback=()=>{btn.replaceChildren();btn.appendChild(skNode("span","sk-social-fallback",String(item.title||"?").trim().charAt(0).toUpperCase()||"?"));};
+  const iconUrl=item.iconUrl||bbSocialPlatformIconUrl(item.url);if(iconUrl){const img=skNode("img","sk-social-image");img.alt="";img.src=iconUrl;img.onerror=fallback;btn.appendChild(img);}else fallback();
+  btn.addEventListener("click",()=>skOpenExternal(item.url));row.appendChild(btn);
+ });
+ const share=[...info.children].find(el=>el.textContent.includes("Share with Friends"));
+ if(share&&share.parentNode===info)share.insertAdjacentElement("afterend",row);else info.prepend(row);
+}
+function bbLoadSocialLinks(){
+ try{const cached=JSON.parse(localStorage.getItem(BB_SOCIAL_LINKS_CACHE_KEY)||"[]");if(Array.isArray(cached)){BB_SOCIAL_LINKS=cached;bbRenderSocialLinks();}}catch(e){}
+ const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/social_links?pageSize=100&key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
+ bbFetchWithTimeout(url,{method:"GET",cache:"no-store"}).then(async response=>{
+  const body=await response.text();if(!response.ok)throw new Error("Firestore social_links read failed: HTTP "+response.status+" "+body.slice(0,300));
+  const data=JSON.parse(body),items=Array.isArray(data.documents)?data.documents.map(bbSocialLinksFromFirestore).filter(x=>x.title&&x.url):[];
+  BB_SOCIAL_LINKS=items;try{localStorage.setItem(BB_SOCIAL_LINKS_CACHE_KEY,JSON.stringify(items));}catch(e){}bbRenderSocialLinks();
+ }).catch(error=>{console.warn("Social links offline; using cached list.",error);bbRenderSocialLinks();});
+}
+function skRenderSocialLinks(info){bbRenderSocialLinks();}
+
 function bbLoadPromotedApps(){
  try{const cached=JSON.parse(localStorage.getItem(BB_APPS_CACHE_KEY)||"[]");if(Array.isArray(cached)){BB_PROMOTED_APPS=cached;bbRenderPromotedApps();}}catch(e){}
  const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/apps?pageSize=100&key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
@@ -550,7 +611,7 @@ async function skOpenContact(){
    const parsed=JSON.parse(body);
    if(!parsed||!String(parsed.name||"").includes("/documents/content/contact"))throw new Error("Unexpected Contact Us document response");
    const fresh=bbDecodeContentDocument(parsed);
-   SK_CONFIG={...SK_CONFIG,contact:fresh};
+   SK_CONFIG={...SK_CONFIG,contact:fresh};bbMergeContactSocialLinks(fresh);
    try{
     const cached=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"{}");
     localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify({...cached,contact:fresh}));
@@ -600,11 +661,12 @@ function skRenderConfig(){
  skRenderPromotedAppsSettings();if(skIsVisible("showSocialLinks"))[...sorted(c.custom_links),...sorted(c.social_links)].forEach(item=>skAddLink(links,item));
  addAction(links,"Contact Us",()=>skOpenPolicy("contact"));
  addAction(info,"Share with Friends",()=>skShareWithFriends());
+ skRenderSocialLinks(info);
  addAction(info,"Terms of Service",()=>openLegalModal("terms"));
  addAction(info,"Privacy Policy",()=>openLegalModal("privacy"));
  addAction(info,"About Us",()=>openLegalModal("about"));
  addAction(info,"Open Source Licenses",()=>openLegalModal("licenses"));
- const versionRow=skNode("div","sk-item"),versionLeft=skNode("div","");versionLeft.appendChild(skNode("b","","Version"));versionLeft.appendChild(skNode("small","","Installed app version"));const versionValue=skNode("span","","");versionValue.id="skVersionValue";versionRow.append(versionLeft,versionValue);info.appendChild(versionRow);skRenderVersion();
+ skRenderVersion();
  const lh=bbById("skLinksHeading"),ih=bbById("skInfoHeading");if(lh)lh.hidden=links.children.length===0;if(ih)ih.hidden=info.children.length===0;
 }
 let moreSettingsReturnToSettings=false;
@@ -691,7 +753,7 @@ function bbApplyAdminContent(docs){
  const overrideText=(key,doc)=>{const value=typeof doc.body==="string"&&doc.body.trim()?doc.body:(typeof doc.text==="string"&&doc.text.trim()?doc.text:"");if(value)next[key]=value};
  overrideText("privacy_policy_text",get("privacy"));overrideText("terms_text",get("terms"));overrideText("about_text",get("about"));overrideText("licenses_text",get("licenses"));
  const mergeStrings=(key,doc)=>{if(!doc||typeof doc!=="object")return;const prior=next[key]&&typeof next[key]==="object"?next[key]:{},valid={};Object.entries(doc).forEach(([name,value])=>{if(typeof value==="string"&&value.trim())valid[name]=value.trim()});if(Object.keys(valid).length)next[key]={...prior,...valid}};
- mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));mergeStrings("social",get("social"));
+ mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));mergeStrings("social",get("social"));bbMergeContactSocialLinks(next.contact);
  const visibility=get("visibility");if(visibility&&typeof visibility==="object"){const valid={};Object.entries(visibility).forEach(([key,value])=>{if(typeof value==="boolean")valid[key]=value});if(Object.keys(valid).length)next.visibility={...(next.visibility||{}),...valid}}
  const ads=get("ads");if(ads&&typeof ads==="object"){const valid={};["network","banner_enabled","banner_html","revive_enabled","revive_url","interstitial_enabled","interstitial_url","max_revives","revive_fallback_ms"].forEach(key=>{if(ads[key]!==undefined)valid[key]=ads[key]});if(Object.keys(valid).length)next.ads_config={...(next.ads_config||{}),...valid}}
  SK_CONFIG=next;skRenderConfig();
@@ -1456,7 +1518,7 @@ function intro(){
   },TIMING.introRowStart+rowsN*TIMING.introRowStep+TIMING.introBurstDelay);
   later(()=>{if(g!==gid)return;trayEl.style.visibility="";busy=false;introActive=false;startMusic()},TIMING.introRowStart+(rowsN-1)*TIMING.introRowStep+TIMING.introFinishDelay);
 }
-function showHome(saved){const valid=saved&&((Number(saved.sc)>0)||saved.g.some(row=>row.some(v=>v>=0)));homeSaved=valid?saved:null;document.documentElement.classList.remove("bb-intro");loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();skRenderHomePromos();bbRenderPromotedApps()}
+function showHome(saved){const valid=saved&&Number(saved.sc)>0;homeSaved=valid?saved:null;document.documentElement.classList.remove("bb-intro");loadBest();$("homeBest").textContent=best;$("homeBestInline").textContent=best;$("homeContinue").style.display=homeSaved?"block":"none";if(homeSaved)$("homeContinue").textContent="↻  CONTINUE · SCORE "+homeSaved.sc;document.body.classList.add("home");busy=false;homeOpen=false;stopMusic();skRenderHomePromos();bbRenderPromotedApps()}
 function leaveHome(){document.body.classList.remove("home")}
 function beginNewGame(){leaveHome();homeSaved=null;start(true)}
 function continueSavedGame(){const saved=homeSaved;if(!saved)return;leaveHome();start(false);if(!applySaved(saved))start(true);homeSaved=null}
@@ -1482,7 +1544,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 const AU={ctx:null,on:true,mTimer:0,step:0,next:0,buf:{},voices:new Set(),speaking:false};
 try{AU.on=localStorage.getItem("bb_snd")!=="0"}catch(e){}
 function bbCreateOscillator(c){
- if(AU.voices.size>=12){
+ if(AU.voices.size>=10){
   const oldest=AU.voices.values().next().value;
   if(oldest){
    const gain=oldest._bbNodes&&oldest._bbNodes[0];
@@ -1504,10 +1566,10 @@ function au(){
       AU.comp=c.createDynamicsCompressor();AU.comp.threshold.value=-12;AU.comp.knee.value=24;AU.comp.ratio.value=6;AU.comp.attack.value=.003;AU.comp.release.value=.25;
       AU.master.connect(AU.comp);AU.comp.connect(c.destination);
       // Short mono reverb with a quiet wet return for lower CPU use.
-      const sr=c.sampleRate,len=Math.floor(sr*1),buf=c.createBuffer(1,len,sr),d=buf.getChannelData(0);
+      const sr=c.sampleRate,len=Math.floor(sr*.6),buf=c.createBuffer(1,len,sr),d=buf.getChannelData(0);
       for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);
       AU.rev=c.createConvolver();AU.rev.buffer=buf;
-      AU.wet=c.createGain();AU.wet.gain.value=.10;AU.rev.connect(AU.wet);AU.wet.connect(AU.master);
+      AU.wet=c.createGain();AU.wet.gain.value=.07;AU.rev.connect(AU.wet);AU.wet.connect(AU.master);
       const mkBus=v=>{const g=c.createGain();g.gain.value=v;g.connect(AU.master);g.connect(AU.rev);return g};
       AU.sfx=mkBus(.34);AU.mus=mkBus(.18);
     }catch(e){return null}
@@ -1799,6 +1861,7 @@ bbSafeStartup("layout",layout);
 bbSafeStartup("settings config",()=>loadSKStudioConfig());
 bbSafeStartup("admin content",()=>loadAdminContent());
 bbSafeStartup("promoted apps",bbLoadPromotedApps);
+bbSafeStartup("social links",bbLoadSocialLinks);
 bbSafeStartup("game boot",boot);
 })();
 </script>
