@@ -419,6 +419,17 @@ async function bbFetchWithTimeout(url,options={}){
 let BB_SOCIAL_LINKS=[];
 function bbSocialLinkUrl(value){try{const u=new URL(String(value||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:""}catch(e){return "";}}
 function bbSocialLinksFromFirestore(doc){const x=bbDecodeContentDocument(doc);return {id:String(doc.name||"").split("/").pop(),title:String(x.title||""),url:bbSocialLinkUrl(x.url),iconUrl:bbSocialLinkUrl(x.iconUrl),order:Number(x.order)||0,enabled:x.enabled!==false};}
+function bbContactSocialItems(contact){
+ const c=contact&&typeof contact==="object"?contact:{},out=[];
+ [["Website","website"],["Instagram","instagram"],["YouTube","youtube"],["Telegram","telegram"]].forEach(([title,key],i)=>{
+  const url=bbSocialLinkUrl(c[key]);if(url)out.push({id:"contact-"+key,title,url,iconUrl:"",order:900+i,enabled:true});
+ });
+ return out;
+}
+function bbMergeContactSocialLinks(contact){
+ const extras=bbContactSocialItems(contact),keep=BB_SOCIAL_LINKS.filter(item=>!extras.some(x=>x.url===item.url));
+ BB_SOCIAL_LINKS=[...keep,...extras];bbRenderSocialLinks();
+}
 function bbRenderSocialLinks(){
  const info=bbById("skInfoList");if(!info)return;
  const old=bbById("skSocialLinksRow");if(old)old.remove();
@@ -581,7 +592,7 @@ async function skOpenContact(){
    const parsed=JSON.parse(body);
    if(!parsed||!String(parsed.name||"").includes("/documents/content/contact"))throw new Error("Unexpected Contact Us document response");
    const fresh=bbDecodeContentDocument(parsed);
-   SK_CONFIG={...SK_CONFIG,contact:fresh};
+   SK_CONFIG={...SK_CONFIG,contact:fresh};bbMergeContactSocialLinks(fresh);
    try{
     const cached=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"{}");
     localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify({...cached,contact:fresh}));
@@ -723,7 +734,7 @@ function bbApplyAdminContent(docs){
  const overrideText=(key,doc)=>{const value=typeof doc.body==="string"&&doc.body.trim()?doc.body:(typeof doc.text==="string"&&doc.text.trim()?doc.text:"");if(value)next[key]=value};
  overrideText("privacy_policy_text",get("privacy"));overrideText("terms_text",get("terms"));overrideText("about_text",get("about"));overrideText("licenses_text",get("licenses"));
  const mergeStrings=(key,doc)=>{if(!doc||typeof doc!=="object")return;const prior=next[key]&&typeof next[key]==="object"?next[key]:{},valid={};Object.entries(doc).forEach(([name,value])=>{if(typeof value==="string"&&value.trim())valid[name]=value.trim()});if(Object.keys(valid).length)next[key]={...prior,...valid}};
- mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));mergeStrings("social",get("social"));
+ mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));mergeStrings("social",get("social"));bbMergeContactSocialLinks(next.contact);
  const visibility=get("visibility");if(visibility&&typeof visibility==="object"){const valid={};Object.entries(visibility).forEach(([key,value])=>{if(typeof value==="boolean")valid[key]=value});if(Object.keys(valid).length)next.visibility={...(next.visibility||{}),...valid}}
  const ads=get("ads");if(ads&&typeof ads==="object"){const valid={};["network","banner_enabled","banner_html","revive_enabled","revive_url","interstitial_enabled","interstitial_url","max_revives","revive_fallback_ms"].forEach(key=>{if(ads[key]!==undefined)valid[key]=ads[key]});if(Object.keys(valid).length)next.ads_config={...(next.ads_config||{}),...valid}}
  SK_CONFIG=next;skRenderConfig();
