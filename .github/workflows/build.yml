@@ -41,7 +41,7 @@ jobs:
           source = manifest.read_text()
           permission_pattern = r'''<uses-permission\b[^>]*android:name=["']android\.permission\.INTERNET["']'''
           if not re.search(permission_pattern, source):
-              opening = re.search(r'<manifest\\b[^>]*>', source)
+              opening = re.search(r'<manifest\b[^>]*>', source)
               if not opening:
                   raise SystemExit("Invalid AndroidManifest.xml: manifest tag missing")
               pos = opening.end()
