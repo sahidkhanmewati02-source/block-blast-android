@@ -1524,7 +1524,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
 const AU={ctx:null,on:true,mTimer:0,step:0,next:0,buf:{},voices:new Set(),speaking:false};
 try{AU.on=localStorage.getItem("bb_snd")!=="0"}catch(e){}
 function bbCreateOscillator(c){
- if(AU.voices.size>=12){
+ if(AU.voices.size>=10){
   const oldest=AU.voices.values().next().value;
   if(oldest){
    const gain=oldest._bbNodes&&oldest._bbNodes[0];
@@ -1546,10 +1546,10 @@ function au(){
       AU.comp=c.createDynamicsCompressor();AU.comp.threshold.value=-12;AU.comp.knee.value=24;AU.comp.ratio.value=6;AU.comp.attack.value=.003;AU.comp.release.value=.25;
       AU.master.connect(AU.comp);AU.comp.connect(c.destination);
       // Short mono reverb with a quiet wet return for lower CPU use.
-      const sr=c.sampleRate,len=Math.floor(sr*1),buf=c.createBuffer(1,len,sr),d=buf.getChannelData(0);
+      const sr=c.sampleRate,len=Math.floor(sr*.6),buf=c.createBuffer(1,len,sr),d=buf.getChannelData(0);
       for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);
       AU.rev=c.createConvolver();AU.rev.buffer=buf;
-      AU.wet=c.createGain();AU.wet.gain.value=.10;AU.rev.connect(AU.wet);AU.wet.connect(AU.master);
+      AU.wet=c.createGain();AU.wet.gain.value=.07;AU.rev.connect(AU.wet);AU.wet.connect(AU.master);
       const mkBus=v=>{const g=c.createGain();g.gain.value=v;g.connect(AU.master);g.connect(AU.rev);return g};
       AU.sfx=mkBus(.34);AU.mus=mkBus(.18);
     }catch(e){return null}
