@@ -416,7 +416,7 @@ async function bbFetchWithTimeout(url,options={}){
  }finally{clearTimeout(timer)}
 }
 
-let BB_SOCIAL_LINKS=[],BB_CONTACT_SOCIAL_LINKS=[];
+let BB_SOCIAL_LINKS=[];
 function bbSocialLinkUrl(value){try{const u=new URL(String(value||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:""}catch(e){return "";}}
 function bbSocialPlatformIconUrl(raw){
  try{
@@ -447,12 +447,14 @@ function bbContactSocialItems(contact){
  return out;
 }
 function bbMergeContactSocialLinks(contact){
- BB_CONTACT_SOCIAL_LINKS=bbContactSocialItems(contact);bbRenderSocialLinks();
+ // Contact Us stays separate; icon buttons are sourced only from Social Links.
+ bbRenderSocialLinks();
 }
 function bbRenderSocialLinks(){
  const info=bbById("skInfoList");if(!info)return;
  const old=bbById("skSocialLinksRow");if(old)old.remove();
- const unique=new Map();[...BB_CONTACT_SOCIAL_LINKS,...BB_SOCIAL_LINKS].filter(x=>x&&x.enabled&&x.title&&bbSocialLinkUrl(x.url)).forEach(x=>unique.set(bbSocialLinkUrl(x.url),x));const items=[...unique.values()].sort((a,b)=>(Number.isFinite(Number(a.order))?Number(a.order):999)-(Number.isFinite(Number(b.order))?Number(b.order):999));
+ const visible=skIsVisible("showSocialLinks");
+ const items=visible?BB_SOCIAL_LINKS.filter(x=>x&&x.enabled!==false&&x.title&&bbSocialLinkUrl(x.url)).slice().sort((a,b)=>(Number.isFinite(Number(a.order))?Number(a.order):999)-(Number.isFinite(Number(b.order))?Number(b.order):999)):[];
  if(!items.length)return;
  const row=skNode("div","sk-social-row");row.id="skSocialLinksRow";row.setAttribute("aria-label","Social links");
  items.forEach(item=>{
@@ -514,7 +516,7 @@ function skPolicyFallback(kind){
   "The game uses your device's local storage to save your best score, current match score, board grid, available pieces and other progress needed for the Continue feature. These game-save values are stored locally in the app/WebView on your device. Clearing app data, browser/WebView storage or uninstalling the app may remove locally saved progress.",
   "",
   "3. Firebase settings and links",
-  "When an internet connection is available, the game may request public game configuration from Firebase Realtime Database under the sk_studio_config path. This configuration can include SK STUDIO information, promoted game links, social/contact links, policy text or URLs, and ad settings. The latest configuration is cached in local storage so that previously loaded settings may remain available offline. The game does not use this configuration request as a player account or sign-in system.",
+  "When an internet connection is available, the game may request public game configuration from Firebase Realtime Database under the sk_studio_config path and public app content and Social Links from Firebase Cloud Firestore. These public settings can include SK STUDIO information, promoted game links, social/contact links, policy text or URLs, and ad settings. The latest configuration is cached in local storage so that previously loaded settings may remain available offline. Player scores, board state and game progress remain on your device; the game does not upload gameplay scores to a server or use them to create player accounts.",
   "",
   "4. Advertising and third-party services",
   "Depending on the configuration enabled by SK STUDIO, the game may display advertising content or open an external advertising link. External websites, ad providers, social networks and other linked services may collect information under their own privacy policies. SK STUDIO does not control the privacy practices of those third parties. Please review their policies before using them.",
@@ -573,20 +575,16 @@ function skPolicyFallback(kind){
   "Last updated: 10 December 2026"
  ].join("\n");
 }
-function skNormalizeText(value){return String(value||"").replace(/\\n/g,"\n").replace(/\r\n?/g,"\n")}
+function skNormalizeText(value){return String(value||"").replace(/\\\\n/g,"\n").replace(/\\n/g,"\n").replace(/\r\n?/g,"\n")}
 function skRenderPolicyText(host,value){
- const text=skNormalizeText(value),lines=text.split("\n");host.replaceChildren();
- let paragraph=[];
- const flush=()=>{if(!paragraph.length)return;const p=document.createElement("p");p.textContent=paragraph.join(" ");host.appendChild(p);paragraph=[]};
+ if(!host)return;const lines=skNormalizeText(value).split("\n");host.replaceChildren();
  lines.forEach(line=>{
-  const t=line.trim();
-  if(!t){flush();return}
-  const heading=t.match(/^#{1,3}\s+(.+)$/);
-  if(heading){flush();const h=document.createElement("h3");h.textContent=heading[1];host.appendChild(h);return}
-  if(/^[-*]\s+/.test(t)){flush();const li=document.createElement("p");li.textContent="• "+t.replace(/^[-*]\s+/,"");host.appendChild(li);return}
-  paragraph.push(t);
+  const t=line.trim();if(!t)return;
+  const heading=t.match(/^#{1,3}\s+(.+)$/)||t.match(/^\d+\.\s+(.+)$/);
+  if(heading){const h=document.createElement("h3");h.textContent=heading[1]||t;host.appendChild(h);return;}
+  if(/^[-*]\s+/.test(t)){const li=document.createElement("p");li.textContent="• "+t.replace(/^[-*]\s+/,"");host.appendChild(li);return;}
+  const p=document.createElement("p");p.textContent=t;host.appendChild(p);
  });
- flush();
 }
 function skIsVisible(key){const v=SK_CONFIG&&SK_CONFIG.visibility;return !v||v[key]!==false}
 let BB_APP_INFO=null;
@@ -643,9 +641,14 @@ function skOpenPolicy(kind){
  skRenderPolicyText(bbById("skPolicyText"),rawText);bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
 }
 function skShareWithFriends(){
- const share=SK_CONFIG.share||{},message=String(share.message||"Play SUPER BLOCK BLAST by SK STUDIO!").trim(),url=String(share.url||location.href).trim(),text=[message,url].filter(Boolean).join("\n");
+ const share=SK_CONFIG.share||{},message=String(share.message||"Play SUPER BLOCK BLAST by SK STUDIO!").trim();
+ const configuredUrl=String(share.url||SK_CONFIG.play_store_url||SK_CONFIG.playStoreUrl||SK_CONFIG.app_url||"").trim();
+ const packageName=BB_APP_INFO&&BB_APP_INFO.packageName?String(BB_APP_INFO.packageName).trim():"";
+ const fallbackUrl=configuredUrl||(packageName?"https://play.google.com/store/apps/details?id="+encodeURIComponent(packageName):"");
+ const url=skSafeUrl(fallbackUrl)||location.href;
+ const text=[message,url].filter(Boolean).join("\n");
  try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"share",text,subject:"SUPER BLOCK BLAST - SK STUDIO"}));return}}catch(e){}
- try{if(navigator.share){navigator.share({title:"SUPER BLOCK BLAST - SK STUDIO",text:message,url}).catch(()=>{});return}}catch(e){}
+ try{if(navigator.share){navigator.share({title:"SUPER BLOCK BLAST - SK STUDIO",text,url}).catch(()=>{});return}}catch(e){}
  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(()=>{})}catch(e){}
 }
 function skRenderPromotedAppsSettings(){
@@ -667,6 +670,7 @@ function skRenderConfig(){
  addAction(info,"About Us",()=>openLegalModal("about"));
  addAction(info,"Open Source Licenses",()=>openLegalModal("licenses"));
  skRenderVersion();
+ bbRenderSocialLinks();
  const lh=bbById("skLinksHeading"),ih=bbById("skInfoHeading");if(lh)lh.hidden=links.children.length===0;if(ih)ih.hidden=info.children.length===0;
 }
 let moreSettingsReturnToSettings=false;
@@ -753,7 +757,7 @@ function bbApplyAdminContent(docs){
  const overrideText=(key,doc)=>{const value=typeof doc.body==="string"&&doc.body.trim()?doc.body:(typeof doc.text==="string"&&doc.text.trim()?doc.text:"");if(value)next[key]=value};
  overrideText("privacy_policy_text",get("privacy"));overrideText("terms_text",get("terms"));overrideText("about_text",get("about"));overrideText("licenses_text",get("licenses"));
  const mergeStrings=(key,doc)=>{if(!doc||typeof doc!=="object")return;const prior=next[key]&&typeof next[key]==="object"?next[key]:{},valid={};Object.entries(doc).forEach(([name,value])=>{if(typeof value==="string"&&value.trim())valid[name]=value.trim()});if(Object.keys(valid).length)next[key]={...prior,...valid}};
- mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));mergeStrings("social",get("social"));bbMergeContactSocialLinks(next.contact);
+ mergeStrings("contact",get("contact"));mergeStrings("share",get("share"));bbMergeContactSocialLinks(next.contact);
  const visibility=get("visibility");if(visibility&&typeof visibility==="object"){const valid={};Object.entries(visibility).forEach(([key,value])=>{if(typeof value==="boolean")valid[key]=value});if(Object.keys(valid).length)next.visibility={...(next.visibility||{}),...valid}}
  const ads=get("ads");if(ads&&typeof ads==="object"){const valid={};["network","banner_enabled","banner_html","revive_enabled","revive_url","interstitial_enabled","interstitial_url","max_revives","revive_fallback_ms"].forEach(key=>{if(ads[key]!==undefined)valid[key]=ads[key]});if(Object.keys(valid).length)next.ads_config={...(next.ads_config||{}),...valid}}
  SK_CONFIG=next;skRenderConfig();
