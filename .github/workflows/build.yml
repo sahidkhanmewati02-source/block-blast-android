@@ -41,11 +41,12 @@ jobs:
           source = manifest.read_text()
           permission_pattern = r'''<uses-permission\b[^>]*android:name=["']android\.permission\.INTERNET["']'''
           if not re.search(permission_pattern, source):
-              opening_tag_end = source.find(">")
-              if opening_tag_end < 0:
+              opening = re.search(r'<manifest\\b[^>]*>', source)
+              if not opening:
                   raise SystemExit("Invalid AndroidManifest.xml: manifest tag missing")
+              pos = opening.end()
               permission = '    <uses-permission android:name="android.permission.INTERNET" />'
-              source = source[:opening_tag_end + 1] + "\n" + permission + source[opening_tag_end + 1:]
+              source = source[:pos] + "\n" + permission + source[pos:]
               manifest.write_text(source)
           print("INTERNET permission present in generated release manifest")
           PY
