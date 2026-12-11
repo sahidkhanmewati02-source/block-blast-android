@@ -50,6 +50,37 @@ jobs:
               manifest.write_text(source)
           print("INTERNET permission present in generated release manifest")
           PY
+      - name: Set Android launcher display name
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if not manifest.is_file():
+              raise SystemExit(f"Generated Android manifest not found: {manifest}")
+
+          source = manifest.read_text()
+          matches = list(re.finditer(r"<application\\b[^>]*>", source, re.DOTALL))
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one application tag, found {len(matches)}")
+
+          match = matches[0]
+          tag = match.group(0)
+          label = 'android:label="SUPER BLOCK BLAST"'
+          if re.search(r'\\bandroid:label\\s*=\\s*["\'][^"\']*["\']', tag):
+              tag = re.sub(r'\\bandroid:label\\s*=\\s*(["\'])[^"\']*\\1', label, tag, count=1)
+          else:
+              tag = tag[:-1].rstrip() + " " + label + ">"
+
+          source = source[:match.start()] + tag + source[match.end():]
+          manifest.write_text(source)
+
+          verified = re.search(r'<application\\b[^>]*android:label=["\']([^"\']*)["\'][^>]*>', source, re.DOTALL)
+          if not verified or verified.group(1) != "SUPER BLOCK BLAST":
+              raise SystemExit("Failed to set Android launcher label")
+          print(f'Android launcher label: "{verified.group(1)}"')
+          PY
       - name: Install dependencies
         run: flutter pub get
 
