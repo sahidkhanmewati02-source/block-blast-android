@@ -20,7 +20,7 @@
  <div class="grid">
   <div><label for="socialLinkTitle">Title</label><input id="socialLinkTitle" maxlength="50" placeholder="YouTube"></div>
   <div><label for="socialLinkUrl">URL</label><input id="socialLinkUrl" type="url" placeholder="https://..."></div>
-  <div><label for="socialLinkIconUrl">Icon Image URL (paste)</label><input id="socialLinkIconUrl" type="url" placeholder="https://..."></div>
+  <div><label for="socialLinkIconUrl">Custom Icon Image URL (optional)</label><input id="socialLinkIconUrl" type="url" placeholder="Leave blank to auto-detect from link"></div>
   <div><label for="socialLinkOrder">Order</label><input id="socialLinkOrder" type="number" min="0" step="1" value="1"></div>
  </div>
  <label class="toggle"><input id="socialLinkEnabled" type="checkbox" checked> Enabled</label>
@@ -82,6 +82,26 @@ $("saveSpecial").onclick=async()=>{try{const data={};for(const [k,,type] of spec
 const socialLinksCol=collection(db,"social_links");
 function socialLinksStatus(message,error=false){$("socialLinksStatus").textContent=message;$("socialLinksStatus").style.color=error?"#ffaaaa":"#9fe6b2";}
 function socialLinkHttpUrl(raw){try{const u=new URL(String(raw||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:"";}catch(e){return "";}}
+function socialLinkDetectedIcon(raw){
+ try{
+  const host=new URL(socialLinkHttpUrl(raw)).hostname.toLowerCase().replace(/^www\\./,"");
+  const brands=[
+   [["youtube.com","youtu.be","youtube-nocookie.com"],"youtube","FF0000"],
+   [["t.me","telegram.me","telegram.org"],"telegram","26A5E4"],
+   [["instagram.com"],"instagram","E4405F"],
+   [["facebook.com","fb.com","fb.watch"],"facebook","0866FF"],
+   [["discord.com","discord.gg"],"discord","5865F2"],
+   [["x.com","twitter.com"],"x","FFFFFF"],
+   [["twitch.tv"],"twitch","9146FF"],
+   [["whatsapp.com","wa.me"],"whatsapp","25D366"],
+   [["reddit.com"],"reddit","FF4500"],
+   [["linkedin.com"],"linkedin","0A66C2"],
+   [["snapchat.com"],"snapchat","FFFC00"]
+  ];
+  for(const [domains,slug,color] of brands)if(domains.some(d=>host===d||host.endsWith("."+d)))return "https://cdn.simpleicons.org/"+slug+"/"+color;
+  return "https://www.google.com/s2/favicons?domain="+encodeURIComponent(host)+"&sz=128";
+ }catch(e){return "";}
+}
 function socialLinkReset(){ $("socialLinkDocId").value="";$("socialLinkFormHeading").textContent="Add social link";$("socialLinkTitle").value="";$("socialLinkUrl").value="";$("socialLinkIconUrl").value="";$("socialLinkOrder").value="1";$("socialLinkEnabled").checked=true;}
 async function loadSocialLinks(){
  try{
@@ -92,7 +112,7 @@ async function loadSocialLinks(){
   items.forEach(item=>{
    const card=document.createElement("div");card.className="app-admin-card";
    const icon=document.createElement("div");icon.style.cssText="width:48px;height:48px;border-radius:13px;overflow:hidden;background:#293858;display:grid;place-items:center;flex:none;color:white;font-weight:900";
-   if(socialLinkHttpUrl(item.iconUrl)){const img=document.createElement("img");img.src=socialLinkHttpUrl(item.iconUrl);img.alt="";img.style.cssText="width:100%;height:100%;object-fit:cover";img.onerror=()=>{icon.replaceChildren();icon.textContent=(item.title||"?").trim().charAt(0).toUpperCase()||"?";};icon.append(img);}else icon.textContent=(item.title||"?").trim().charAt(0).toUpperCase()||"?";
+   const detectedIcon=socialLinkHttpUrl(item.iconUrl)||socialLinkDetectedIcon(item.url);if(detectedIcon){const img=document.createElement("img");img.src=detectedIcon;img.alt="";img.style.cssText="width:100%;height:100%;object-fit:cover";img.onerror=()=>{icon.replaceChildren();icon.textContent=(item.title||"?").trim().charAt(0).toUpperCase()||"?";};icon.append(img);}else icon.textContent=(item.title||"?").trim().charAt(0).toUpperCase()||"?";
    const meta=document.createElement("div");meta.className="meta";const title=document.createElement("b");title.textContent=item.title||"Untitled";const detail=document.createElement("small");detail.textContent=(item.enabled===false?"Disabled":"Enabled")+" · Order "+(item.order??0)+" · "+(item.url||"");meta.append(title,detail);
    const actions=document.createElement("div");actions.className="app-actions";
    actions.append(make("Edit",()=>{ $("socialLinkDocId").value=item.id;$("socialLinkFormHeading").textContent="Edit social link";$("socialLinkTitle").value=item.title||"";$("socialLinkUrl").value=item.url||"";$("socialLinkIconUrl").value=item.iconUrl||"";$("socialLinkOrder").value=Number(item.order)||0;$("socialLinkEnabled").checked=item.enabled!==false;window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});}));
