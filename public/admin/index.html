@@ -153,7 +153,7 @@ async function appCompressImage(file){
  for(const type of ["image/webp","image/png"]){let quality=.86;for(let i=0;i<9;i++){const data=canvas.toDataURL(type,quality);if(data.length*0.75<40000)return data;quality-=.08;}}
  throw new Error("Icon is still over 40 KB. Please choose a smaller image.");
 }
-$("appIconFile").addEventListener("change",async()=>{const file=$("appIconFile").files[0];if(!file)return;try{editingAppIcon=await appCompressImage(file);$("appIconUrl").value="";appPreview();appSetStatus("Icon resized to 128×128 ("+Math.round(editingAppIcon.length*.75/1024)+" KB).");}catch(e){appSetStatus(e.message,true);}});
+const appIconFileInput=$("appIconFile");if(appIconFileInput)appIconFileInput.addEventListener("change",async()=>{const file=appIconFileInput.files&&appIconFileInput.files[0];if(!file)return;try{editingAppIcon=await appCompressImage(file);setValue("appIconUrl","");appPreview();appSetStatus("Icon resized to 128×128 ("+Math.round(editingAppIcon.length*.75/1024)+" KB).");}catch(e){appSetStatus(e.message,true);}});
 $("appIconUrl").addEventListener("input",()=>{if(valueOf("appIconUrl").trim())editingAppIcon="";appPreview();});
 $("appName").addEventListener("input",appPreview);
 function appIconNode(icon){
