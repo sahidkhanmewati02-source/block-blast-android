@@ -238,7 +238,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 request.url.startsWith('file:///android_asset/flutter_assets/')) {
               return NavigationDecision.navigate;
             }
-            unawaited(_launchExternalUri(uri));
+            if (['mailto', 'tel', 'sms', 'intent', 'market'].contains(scheme)) {
+              unawaited(_launchExternalUri(uri));
+            }
+            // javascript:, data:, other file URLs and unknown schemes are blocked.
             return NavigationDecision.prevent;
           },
           onPageFinished: (String url) {
