@@ -56,8 +56,12 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,sendEmailVerificat
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp,collection,getDocs,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c",authDomain:"block-blast-control.firebaseapp.com",projectId:"block-blast-control",appId:"1:137655631889:web:3a6d603c14229232bf31b0"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const $=id=>{const el=document.getElementById(id);if(!el)console.warn("[SK STUDIO Admin] Missing element:",id);return el;};
-const valueOf=id=>{const el=$(id);return el?el.value:"";};
+const $=id=>document.getElementById(id);
+const valueOf=id=>{const el=$(id);return el&&"value" in el?el.value:"";};
+const checkedOf=id=>{const el=$(id);return !!(el&&el.checked);};
+const setValue=(id,value)=>{const el=$(id);if(el&&"value" in el)el.value=value;};
+const setText=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
+const setChecked=(id,value)=>{const el=$(id);if(el&&"checked" in el)el.checked=!!value;};
 const docs={privacy:"Privacy Policy",terms:"Terms of Service",about:"About Us",licenses:"Open Source Licenses"};
 const special={
  contact:{title:"Contact Us",fields:[["supportEmail","Support email","email"],["website","Website URL","url"],["instagram","Instagram URL","url"],["youtube","YouTube URL","url"],["telegram","Telegram URL","url"]]},
@@ -80,7 +84,7 @@ $("saveSpecial").onclick=async()=>{try{const data={};const spec=special[active];
 
 // Social Links collection: {title,url,iconUrl,order,enabled}.
 const socialLinksCol=collection(db,"social_links");
-function socialLinksStatus(message,error=false){$("socialLinksStatus").textContent=message;$("socialLinksStatus").style.color=error?"#ffaaaa":"#9fe6b2";}
+function socialLinksStatus(message,error=false){const el=$("socialLinksStatus");if(!el)return;el.textContent=message;el.style.color=error?"#ffaaaa":"#9fe6b2";}
 function socialLinkHttpUrl(raw){try{const u=new URL(String(raw||"").trim());return ["http:","https:"].includes(u.protocol)?u.href:"";}catch(e){return "";}}
 function socialLinkDetectedIcon(raw){
  try{
@@ -125,9 +129,9 @@ async function loadSocialLinks(){
  }catch(e){socialLinksStatus("Could not load social links: "+e.message,true);}
 }
 async function saveSocialLink(){
- const title=$("socialLinkTitle").value.trim(),url=socialLinkHttpUrl($("socialLinkUrl").value),iconRaw=$("socialLinkIconUrl").value.trim(),iconUrl=iconRaw?socialLinkHttpUrl(iconRaw):"";
+ const title=valueOf("socialLinkTitle").trim(),url=socialLinkHttpUrl(valueOf("socialLinkUrl")),iconRaw=valueOf("socialLinkIconUrl").trim(),iconUrl=iconRaw?socialLinkHttpUrl(iconRaw):"";
  if(!title){socialLinksStatus("Enter a title.",true);return;}if(!url){socialLinksStatus("Enter a valid HTTP/HTTPS URL.",true);return;}if(iconRaw&&!iconUrl){socialLinksStatus("Icon URL must use HTTP/HTTPS.",true);return;}
- const data={title,url,iconUrl,order:Math.max(0,Number($("socialLinkOrder").value)||0),enabled:$("socialLinkEnabled").checked,updatedAt:serverTimestamp()};
+ const data={title,url,iconUrl,order:Math.max(0,Number(valueOf("socialLinkOrder"))||0),enabled:checkedOf("socialLinkEnabled"),updatedAt:serverTimestamp()};
  try{const id=$("socialLinkDocId").value;if(id)await setDoc(doc(db,"social_links",id),data,{merge:true});else await setDoc(doc(socialLinksCol),data);socialLinkReset();await loadSocialLinks();socialLinksStatus("Social link saved.");}catch(e){socialLinksStatus("Save failed: "+e.message,true);}
 }
 async function toggleSocialLink(item){try{await updateDoc(doc(db,"social_links",item.id),{enabled:item.enabled===false,updatedAt:serverTimestamp()});await loadSocialLinks();}catch(e){socialLinksStatus(e.message,true);}}
@@ -139,8 +143,8 @@ $("saveSocialLink").onclick=saveSocialLink;$("resetSocialLink").onclick=socialLi
 const appsCol=collection(db,"apps");
 let editingAppIcon="";
 function appPlayLink(raw){const s=String(raw||"").trim();if(/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/.test(s))return "https://play.google.com/store/apps/details?id="+encodeURIComponent(s);try{const u=new URL(s);return u.protocol==="https:"&&u.hostname==="play.google.com"&&u.pathname==="/store/apps/details"&&u.searchParams.get("id")?u.href:"";}catch(e){return "";}}
-function appSetStatus(message,error=false){$("appsStatus").textContent=message;$("appsStatus").style.color=error?"#ffaaaa":"#9fe6b2";}
-function appPreview(){const name=$("appName").value.trim()||"App name";$("appPreviewName").textContent=name;const icon=editingAppIcon||$("appIconUrl").value.trim();$("appPreviewIcon").src=icon||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='20' fill='%23293858'/%3E%3Ctext x='64' y='82' font-size='58' text-anchor='middle'%3E🎮%3C/text%3E%3C/svg%3E";}
+function appSetStatus(message,error=false){const el=$("appsStatus");if(!el)return;el.textContent=message;el.style.color=error?"#ffaaaa":"#9fe6b2";}
+function appPreview(){const name=valueOf("appName").trim()||"App name";setText("appPreviewName",name);const icon=editingAppIcon||valueOf("appIconUrl").trim();const previewIcon=$("appPreviewIcon");if(previewIcon)previewIcon.src=icon||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='20' fill='%23293858'/%3E%3Ctext x='64' y='82' font-size='58' text-anchor='middle'%3E🎮%3C/text%3E%3C/svg%3E";}
 function appResetForm(){ $("appDocId").value="";$("appFormHeading").textContent="Add promoted app";$("appName").value="";$("appLink").value="";$("appDescription").value="";$("appOrder").value="1";$("appVisible").checked=true;$("appIconFile").value="";$("appIconUrl").value="";editingAppIcon="";appPreview();}
 async function appCompressImage(file){
  const image=await new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Could not read selected image"))};img.src=url;});
@@ -168,15 +172,15 @@ async function loadApps(){
  }catch(e){appSetStatus("Could not load apps: "+e.message,true);}
 }
 function appEdit(item){$("appDocId").value=item.id;$("appFormHeading").textContent="Edit promoted app";$("appName").value=item.name||"";$("appLink").value=item.link||"";$("appDescription").value=item.description||"";$("appOrder").value=Number(item.order)||0;$("appVisible").checked=item.visible!==false;editingAppIcon=item.icon||"";$("appIconUrl").value=/^https:\/\//.test(editingAppIcon)?editingAppIcon:"";appPreview();window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});}
-async function appSave(){const name=$("appName").value.trim(),link=appPlayLink($("appLink").value),description=$("appDescription").value.trim(),order=Math.max(0,Number($("appOrder").value)||0);if(!name){appSetStatus("Enter the app name.",true);return;}if(!link){appSetStatus("Enter a valid Play Store URL or package name.",true);return;}
- let icon=editingAppIcon||$("appIconUrl").value.trim();if(icon&&!/^(data:image\/(png|webp|jpeg);base64,|https:\/\/)/i.test(icon)){appSetStatus("Icon must be an HTTPS image URL or compressed image.",true);return;}if(icon.startsWith("data:")&&icon.length*.75>=40000){appSetStatus("Icon must be under 40 KB.",true);return;}
+async function appSave(){const name=valueOf("appName").trim(),link=appPlayLink(valueOf("appLink")),description=valueOf("appDescription").trim(),order=Math.max(0,Number(valueOf("appOrder"))||0);if(!name){appSetStatus("Enter the app name.",true);return;}if(!link){appSetStatus("Enter a valid Play Store URL or package name.",true);return;}
+ let icon=editingAppIcon||valueOf("appIconUrl").trim();if(icon&&!/^(data:image\/(png|webp|jpeg);base64,|https:\/\/)/i.test(icon)){appSetStatus("Icon must be an HTTPS image URL or compressed image.",true);return;}if(icon.startsWith("data:")&&icon.length*.75>=40000){appSetStatus("Icon must be under 40 KB.",true);return;}
  const data={name,link,description,icon,order,visible:$("appVisible").checked,updatedAt:serverTimestamp()};
  try{const id=$("appDocId").value;if(id)await setDoc(doc(db,"apps",id),data,{merge:true});else await setDoc(doc(appsCol),data);appResetForm();await loadApps();appSetStatus("App saved. Refresh the game to see it.");}catch(e){appSetStatus("Save failed: "+e.message,true);}}
 async function appToggle(item){try{await updateDoc(doc(db,"apps",item.id),{visible:item.visible===false,updatedAt:serverTimestamp()});await loadApps();}catch(e){appSetStatus(e.message,true);}}
 async function appDelete(item){if(!confirm("Delete "+item.name+"?"))return;try{await deleteDoc(doc(db,"apps",item.id));await loadApps();appSetStatus("App deleted.");}catch(e){appSetStatus(e.message,true);}}
 async function appMove(item,delta){try{const snap=await getDocs(appsCol),items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number.isFinite(Number(a.order))?Number(a.order):999)-(Number.isFinite(Number(b.order))?Number(b.order):999)),i=items.findIndex(x=>x.id===item.id),j=i+delta;if(j<0||j>=items.length)return;const a=items[i],b=items[j];await Promise.all([updateDoc(doc(db,"apps",a.id),{order:Number.isFinite(Number(b.order))?Number(b.order):j,updatedAt:serverTimestamp()}),updateDoc(doc(db,"apps",b.id),{order:Number.isFinite(Number(a.order))?Number(a.order):i,updatedAt:serverTimestamp()})]);await loadApps();}catch(e){appSetStatus(e.message,true);}}
 $("saveApp").onclick=appSave;$("resetAppForm").onclick=appResetForm;
-$("loginBtn").onclick=async()=>{const email=$("email").value.trim(),password=$("password").value;if(!email||!password){$("loginError").textContent="Email aur password dono bharo.";return;}const btn=$("loginBtn");btn.disabled=true;btn.textContent="Signing in...";$("loginError").textContent="Firebase se connection ho raha hai...";try{await signInWithEmailAndPassword(auth,email,password);$("loginError").textContent="Login successful. Admin panel load ho raha hai...";}catch(e){const messages={"auth/invalid-credential":"Email ya password galat hai.","auth/user-not-found":"Is email ka Firebase account nahi mila.","auth/wrong-password":"Password galat hai.","auth/invalid-email":"Email address sahi nahi hai.","auth/too-many-requests":"Bahut attempts hue. Thodi der baad try karo.","auth/unauthorized-domain":"Firebase Authentication mein GitHub Pages domain authorize nahi hai.","auth/network-request-failed":"Internet/Firebase connection fail hua."};$("loginError").textContent=messages[e.code]||("Firebase error ("+(e.code||"unknown")+"): "+(e.message||"Please try again."));}finally{btn.disabled=false;btn.textContent="Sign in";}};
+$("loginBtn").onclick=async()=>{const email=valueOf("email").trim(),password=valueOf("password");if(!email||!password){$("loginError").textContent="Email aur password dono bharo.";return;}const btn=$("loginBtn"),loginError=$("loginError");if(!btn||!loginError)return;btn.disabled=true;btn.textContent="Signing in...";loginError.textContent="Firebase se connection ho raha hai...";try{await signInWithEmailAndPassword(auth,email,password);$("loginError").textContent="Login successful. Admin panel load ho raha hai...";}catch(e){const messages={"auth/invalid-credential":"Email ya password galat hai.","auth/user-not-found":"Is email ka Firebase account nahi mila.","auth/wrong-password":"Password galat hai.","auth/invalid-email":"Email address sahi nahi hai.","auth/too-many-requests":"Bahut attempts hue. Thodi der baad try karo.","auth/unauthorized-domain":"Firebase Authentication mein GitHub Pages domain authorize nahi hai.","auth/network-request-failed":"Internet/Firebase connection fail hua."};loginError.textContent=messages[e.code]||("Firebase error ("+(e.code||"unknown")+"): "+(e.message||"Please try again."));}finally{btn.disabled=false;btn.textContent="Sign in";}};
 $("logout").onclick=()=>signOut(auth);
 $("verifyBtn").onclick=async()=>{try{if(!auth.currentUser)throw new Error("Please sign in again.");await sendEmailVerification(auth.currentUser);$("loginError").textContent="Verification email sent. Inbox/Spam mein link open karo, phir admin page refresh karke sign in karo.";}catch(e){$("loginError").textContent="Verification email error: "+(e.message||e.code||"Please try again.");}};
 window.__adminModuleReady=true;
