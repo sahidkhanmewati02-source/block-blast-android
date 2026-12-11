@@ -571,7 +571,18 @@ async function bbLoadPromotedApps(){
  }catch(error){bbRemoteError("Firestore apps refresh failed",error,"apps");bbRenderPromotedApps();return false}
 }
 let SK_CONFIG={};
-function skSafeUrl(v){try{const u=new URL(String(v||""),location.href);return ["https:","http:"].includes(u.protocol)?u.href:""}catch(e){return ""}}
+function skSafeUrl(v){
+ const raw=String(v||"").trim();
+ if(/^mailto:/i.test(raw)){
+  const address=raw.slice(7).split("?")[0];
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)?raw:"";
+ }
+ if(/^tel:/i.test(raw)){
+  const number=raw.slice(4);
+  return /^(?=.*\d)[+0-9().\-\s]{3,}$/.test(number)?"tel:"+number:"";
+ }
+ try{const u=new URL(raw,location.href);return ["https:","http:"].includes(u.protocol)?u.href:""}catch(e){return ""}
+}
 function skNode(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=String(txt);return n}
 function skAddLink(list,item){
  if(!item||item.active===false)return;
@@ -673,8 +684,8 @@ function skIsVisible(key){const v=SK_CONFIG&&SK_CONFIG.visibility;return !v||v[k
 let BB_APP_INFO=null;
 function skRenderVersion(){const about=bbById("skAbout"),version=BB_APP_INFO&&typeof BB_APP_INFO.version==="string"?BB_APP_INFO.version.trim():"";if(about)about.textContent=version?"Version "+version:""}
 window.bbSetAppInfo=function(info){BB_APP_INFO=info&&typeof info==="object"?info:null;skRenderVersion()};
-function skOpenExternal(url){const raw=String(url||"").trim(),safe=/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(raw)?raw:skSafeUrl(raw);if(!safe)return;try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"openUrl",url:safe}));return}}catch(e){}try{window.open(safe,"_blank","noopener,noreferrer")}catch(e){}}
-function skAddContactAction(host,label,url,kind){const row=skNode("div","sk-item"),left=skNode("div",""),title=skNode("b","",label),btn=skNode("button","btn ghost","Open");left.appendChild(title);btn.type="button";btn.addEventListener("click",()=>{if(kind==="email"){try{location.href=url}catch(e){}}else skOpenExternal(url)});row.append(left,btn);host.appendChild(row)}
+function skOpenExternal(url){const safe=skSafeUrl(url);if(!safe)return;try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"openUrl",url:safe}));return}}catch(e){}try{window.open(safe,"_blank","noopener,noreferrer")}catch(e){}}
+function skAddContactAction(host,label,url,kind){const row=skNode("div","sk-item"),left=skNode("div",""),title=skNode("b","",label),btn=skNode("button","btn ghost","Open");left.appendChild(title);btn.type="button";btn.addEventListener("click",()=>skOpenExternal(url));row.append(left,btn);host.appendChild(row)}
 async function skOpenContact(){
  const title=bbById("skPolicyTitle"),host=bbById("skPolicyText");
  title.textContent="Contact Us";host.replaceChildren();host.textContent="Loading contact details…";
@@ -701,7 +712,8 @@ async function skOpenContact(){
  }catch(error){loadError=error;console.log("[Contact Us] live refresh failed; using cached config.",error)}
  const c=SK_CONFIG.contact||{},social=SK_CONFIG.social||{},links=[];
  const email=String(c.supportEmail||c.email||"").trim(),website=String(c.website||"").trim();
- if(email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))links.push({label:"Email Support",url:"mailto:"+email,kind:"email"});
+ if(/^mailto:/i.test(email)||/^https?:\/\//i.test(email)){if(skSafeUrl(email))links.push({label:"Email Support",url:email,kind:"email"})}
+ else if(email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))links.push({label:"Email Support",url:"mailto:"+email,kind:"email"});
  if(website)links.push({label:"Website",url:website});
  for(const key of ["instagram","youtube","telegram"]){const value=String(c[key]||social[key]||"").trim();if(value)links.push({label:key[0].toUpperCase()+key.slice(1),url:value})}
  host.replaceChildren();
