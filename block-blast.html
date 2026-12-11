@@ -599,7 +599,7 @@ function skPolicyFallback(kind){
   "The game uses your device's local storage to save your best score, current match score, board grid, available pieces and other progress needed for the Continue feature. These game-save values are stored locally in the app/WebView on your device. Clearing app data, browser/WebView storage or uninstalling the app may remove locally saved progress.",
   "",
   "3. Firebase settings and links",
-  "When an internet connection is available, the game may request public game configuration from Firebase Realtime Database under the sk_studio_config path and public app content and Social Links from Firebase Cloud Firestore. These public settings can include SK STUDIO information, promoted game links, social/contact links, policy text or URLs, and ad settings. The latest configuration is cached in local storage so that previously loaded settings may remain available offline. Player scores, board state and game progress remain on your device; the game does not upload gameplay scores to a server or use them to create player accounts.",
+  "When an internet connection is available, the game may request public app content, Social Links, promoted apps and settings from Firebase Cloud Firestore. These public settings can include SK STUDIO information, social/contact links, policy text or URLs, visibility options and ad settings. Previously loaded content is cached in local storage so it can remain available offline. Player scores, board state and game progress remain on your device; the game does not upload gameplay scores to a server or use them to create player accounts.",
   "",
   "4. Advertising and third-party services",
   "Depending on the configuration enabled by SK STUDIO, the game may display advertising content or open an external advertising link. External websites, ad providers, social networks and other linked services may collect information under their own privacy policies. SK STUDIO does not control the privacy practices of those third parties. Please review their policies before using them.",
@@ -825,7 +825,6 @@ function skApplyAds(a){
  AD_CONFIG.reviveEnabled=a.revive_enabled!==false&&network!=="none";
  AD_CONFIG.interstitialEnabled=a.interstitial_enabled!==false&&network!=="none";if(window.BBGame&&typeof window.BBGame.initBanner==="function")window.BBGame.initBanner();
 }
-function skApplyConfig(c){if(!c||typeof c!=="object")return;SK_CONFIG={...SK_CONFIG,...c};if(c.ads_config)skApplyAds(c.ads_config);skRenderConfig()}
 function bbDecodeContentDocument(doc){
  const fields=doc&&doc.fields||{},out={};Object.keys(fields).forEach(k=>{out[k]=bbFirestoreValue(fields[k])});return out;
 }
