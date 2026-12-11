@@ -408,14 +408,33 @@ window.bbHandleAndroidBack=function(){
  const pause=bbById("pause");if(pause&&pause.classList.contains("show")){if(window.BBGame&&typeof window.BBGame.closePause==="function")window.BBGame.closePause();return true;}
  return false;
 };
-// All optional remote configuration/content must be bounded and non-blocking.
+// Android uses Dart's HTTP client for Firebase REST requests, avoiding WebView file:// CORS.
+const BB_NATIVE_FETCH_PENDING=new Map();
+let BB_NATIVE_FETCH_SEQUENCE=0;
+window.bbNativeFetchResult=function(payload){
+ const id=String(payload&&payload.requestId||""),pending=BB_NATIVE_FETCH_PENDING.get(id);if(!pending)return;
+ BB_NATIVE_FETCH_PENDING.delete(id);clearTimeout(pending.timer);
+ if(payload.error){pending.reject(new Error(String(payload.error)));return;}
+ const status=Number(payload.status)||0,body=String(payload.body||"");
+ pending.resolve({ok:status>=200&&status<300,status,text:async()=>body,json:async()=>JSON.parse(body)});
+};
+function bbNativeFirebaseFetch(url){
+ return new Promise((resolve,reject)=>{
+  if(!window.FirebaseFetchChannel||typeof window.FirebaseFetchChannel.postMessage!=="function"){reject(new Error("FirebaseFetchChannel unavailable in Android WebView"));return;}
+  const requestId="firebase-"+(++BB_NATIVE_FETCH_SEQUENCE);
+  const timer=setTimeout(()=>{BB_NATIVE_FETCH_PENDING.delete(requestId);reject(new Error("TimeoutException: native Firebase request exceeded 8 seconds"));},8500);
+  BB_NATIVE_FETCH_PENDING.set(requestId,{resolve,reject,timer});
+  try{window.FirebaseFetchChannel.postMessage(JSON.stringify({requestId,url:String(url)}));}
+  catch(error){clearTimeout(timer);BB_NATIVE_FETCH_PENDING.delete(requestId);reject(error);}
+ });
+}
+// Browser/admin previews retain fetch; Android app requests are transported by Dart.
 async function bbFetchWithTimeout(url,options={}){
- const controller=typeof AbortController!=="undefined"?new AbortController():null;
- let timer;
- try{
-  const request=fetch(url,{...options,...(controller?{signal:controller.signal}:{})});
-  return await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(new Error("Remote request timed out after 8 seconds"))},8000)})]);
- }finally{clearTimeout(timer)}
+ if(window.FirebaseFetchChannel&&typeof window.FirebaseFetchChannel.postMessage==="function")return bbNativeFirebaseFetch(url);
+ const controller=typeof AbortController!=="undefined"?new AbortController():null;let timer;
+ try{const request=fetch(url,{...options,...(controller?{signal:controller.signal}:{})});
+  return await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(new Error("TimeoutError: remote request exceeded 8 seconds"));},8000);})]);
+ }finally{clearTimeout(timer);}
 }
 
 let BB_REMOTE_STATUS={updatedAt:0,source:"pending",error:""};
@@ -846,7 +865,7 @@ async function loadAdminContent(){
  try{const value=JSON.parse(localStorage.getItem(BB_ADMIN_CONTENT_CACHE_KEY)||"null");if(value&&typeof value==="object"&&!Array.isArray(value))cached=value}catch(error){console.warn("[Firestore content] cache parse failed",error)}
  let docs={...cached};if(Object.keys(docs).length){bbApplyAdminContent(docs);bbSetRemoteStatus("cache")}
  const ids=["privacy","terms","about","licenses","contact","share","social","visibility","ads"];
- let succeeded=0,failed=0;
+ let succeeded=0,failed=0;const failures={};
  await Promise.all(ids.map(async id=>{
   const url="https://firestore.googleapis.com/v1/projects/"+BB_FIRESTORE_PROJECT_ID+"/databases/(default)/documents/content/"+id+"?key="+encodeURIComponent(BB_FIRESTORE_API_KEY);
   try{
@@ -856,14 +875,15 @@ async function loadAdminContent(){
    let parsed;try{parsed=JSON.parse(body)}catch(error){throw new Error("Invalid JSON for content/"+id+": "+body.slice(0,500))}
    if(!parsed||typeof parsed!=="object"||!String(parsed.name||"").includes("/documents/content/"+id)||(parsed.fields!=null&&(typeof parsed.fields!=="object"||Array.isArray(parsed.fields))))throw new Error("Unexpected Firestore document shape for content/"+id);
    docs[id]=bbDecodeContentDocument(parsed);succeeded++;
-  }catch(error){failed++;console.error("[Firestore content] GET content/"+id+" failed",error)}
+  }catch(error){failed++;failures[id]=String(error&&error.message||error);console.error("[Firestore content] GET content/"+id+" failed",error)}
  }));
  if(succeeded){
   try{localStorage.setItem(BB_ADMIN_CONTENT_CACHE_KEY,JSON.stringify(docs))}catch(error){console.warn("[Firestore content] cache write failed:",error)}
   bbApplyAdminContent(docs);if(failed){const msg="Some content settings failed ("+failed+" of "+ids.length+")";BB_REMOTE_ERRORS.content=msg;bbSetRemoteStatus("server",msg)}else{bbRemoteSuccess("content");bbSetRemoteStatus("server")}
   console.info("[Firestore content] server refresh complete",{project:BB_FIRESTORE_PROJECT_ID,success:succeeded,failed});return failed===0;
  }
- const error=new Error("All "+ids.length+" Firestore content documents failed. Check network, API key restrictions, CORS and Firestore rules.");
+ const details=ids.map(id=>id+": "+(failures[id]||"request failed")).slice(0,3).join(" | ");
+ const error=new Error("All "+ids.length+" Firestore content documents failed. "+details);
  bbRemoteError("Firestore content refresh failed",error,"content");return false;
 }
 async function bbRefreshRemoteContent(){
