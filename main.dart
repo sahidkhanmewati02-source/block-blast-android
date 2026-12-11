@@ -20,6 +20,7 @@ class BlockBlastApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const MaterialApp(
+        title: 'SUPER BLOCK BLAST',
         debugShowCheckedModeBanner: false,
         home: GameScreen(),
       );
