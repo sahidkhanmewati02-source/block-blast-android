@@ -121,7 +121,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<void> _sendAppInfo() async {
     try {
       final info = await PackageInfo.fromPlatform();
-      final payload = jsonEncode({'version': info.version, 'build': info.buildNumber, 'packageName': info.packageName});
+      final payload = jsonEncode({'version': info.version, 'packageName': info.packageName});
       await controller.runJavaScript('if (window.bbSetAppInfo) { window.bbSetAppInfo($payload); }');
     } catch (error) {
       debugPrint('Package info bridge unavailable: $error');
