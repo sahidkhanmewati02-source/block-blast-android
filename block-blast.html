@@ -175,7 +175,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 #homePromoList{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scrollbar-width:none;touch-action:pan-x}#homePromoList::-webkit-scrollbar{display:none}
 .home-promo{flex:0 0 142px;min-width:0;min-height:86px;padding:10px;border-radius:13px;text-decoration:none;color:#fff;background:linear-gradient(145deg,#293e70,#18294f);border:1px solid #ffffff42;box-shadow:0 4px 10px #0003;display:flex;flex-direction:column;justify-content:center;text-align:left}.home-promo b{font-size:13px;line-height:1.2}.home-promo small{font-size:10px;line-height:1.25;margin-top:5px;color:#dce6ff}.home-promo em{align-self:flex-start;margin-bottom:5px;padding:2px 5px;border-radius:5px;background:#ffd34d;color:#30233a;font-size:9px;font-style:normal;font-weight:1000}
 #homeSettings{position:fixed;inset:0;z-index:50000;display:none;align-items:center;justify-content:center;padding:18px;background:#080b18ed;pointer-events:auto}#homeSettings.show{display:flex!important}#homeSettings .card{position:relative;z-index:9001}#homeSettings .card{max-height:85vh;overflow:auto;touch-action:pan-y}#homeSettings .btn{font-size:17px}
-/* SK Studio dynamic hub */
+/* SK Play Studio dynamic hub */
 #moreSettingsModal{position:fixed;inset:0;z-index:10000!important;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.97);padding:18px;pointer-events:auto}
 #moreSettingsModal.show{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 #moreSettingsModal .sk-panel{touch-action:pan-y;position:relative;z-index:10001;display:flex;flex-direction:column;width:min(94vw,440px);height:min(86vh,760px);max-height:86vh;overflow:hidden;border:2px solid #a8b7ff;border-radius:18px;padding:14px;background:linear-gradient(180deg,#444b68,#282d43);box-shadow:0 12px 36px #0009}#skMainView{display:flex;flex:1;min-height:0;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 30px}#skClose{position:sticky;bottom:0;z-index:4;flex:none;width:100%;min-height:46px;margin-top:12px;box-shadow:0 -8px 14px #282d43}
@@ -232,19 +232,19 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 </div>
 <div id="homeScreen" aria-label="Game Home Screen">
  <div class="home-top"><div class="home-best"><span data-crown></span><span>BEST <b id="homeBest">0</b></span></div><button id="homeGear" aria-label="Settings"><span data-gear></span></button></div>
- <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">SUPER<br><span>BLOCK BLAST</span></div><div class="home-brand">PRESENTS BY SK STUDIO</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
+ <div class="home-main"><div class="home-crown" data-crown></div><div class="home-title">SUPER<br><span>BLOCK BLAST</span></div><div class="home-brand">PRESENTS BY SK PLAY STUDIO</div><div class="home-record">BEST SCORE: <b id="homeBestInline">0</b></div>
  <div class="home-actions"><button class="home-action" id="homePlay">▶ &nbsp; PLAY</button><button class="home-action secondary" id="homeContinue" style="display:none">↻ &nbsp; CONTINUE</button><button class="home-action secondary" id="homeMoreGames">🎮 &nbsp; MORE GAMES <span class="app-count" id="homeMoreGamesCount">0</span></button></div></div>
  <div id="homePromoWrap"><div id="homePromoHeading">OUR APPS</div><div id="homePromoList" aria-label="Promoted apps"></div></div>
  </div>
 </div>
-<div id="homeSettings"><div class="card"><h2>Settings</h2><p>Game preferences and SK Studio information</p><div class="btns"><button class="btn" id="homeSound">Sound: On</button><button class="btn gold" id="homeMoreSettings">More Settings</button><button class="btn ghost" id="homeSettingsClose">Close</button></div></div></div>
+<div id="homeSettings"><div class="card"><h2>Settings</h2><p>Game preferences and SK Play Studio information</p><div class="btns"><button class="btn" id="homeSound">Sound: On</button><button class="btn gold" id="homeMoreSettings">More Settings</button><button class="btn ghost" id="homeSettingsClose">Close</button></div></div></div>
 <div id="ghost"></div>
 <canvas id="fx"></canvas>
 <div id="toast"></div>
 
 <div id="pause"><div class="card">
   <h2>Paused</h2>
-  <div class="btns"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">Restart</button><button class="btn ghost" id="snd">Sound: On</button><button class="btn gold" id="openSKStudio">SK Studio</button></div>
+  <div class="btns"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">Restart</button><button class="btn ghost" id="snd">Sound: On</button><button class="btn gold" id="openSK Play Studio">SK Play Studio</button></div>
 </div></div>
 <div id="moreGamesModal" aria-modal="true" role="dialog" aria-hidden="true">
  <div class="more-games-header"><h2>More Games / Our Apps</h2><button id="closeMoreGames" type="button" aria-label="Close">×</button></div>
@@ -254,7 +254,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
  <div class="sk-panel" id="skPanel">
   <div id="skMainView">
    <h2 id="skTitle">More Settings</h2>
-   <p id="skAbout">Welcome to SK Studio.</p>
+   <p id="skAbout">Welcome to SK Play Studio.</p>
    <section id="skPromoSection"><h3>Games & Promoted Apps</h3><div class="sk-list" id="skPromoList"></div></section>
    <h3 id="skLinksHeading" hidden>Useful Links</h3><div class="sk-list" id="skLinksList"></div>
    <h3 id="skInfoHeading" hidden>Game Information & Legal</h3><div class="sk-list" id="skInfoList"></div>
@@ -273,7 +273,7 @@ body.home #homeScreen{display:flex}.home-top{width:100%;max-width:460px;display:
 <div id="splash" class="show">
   <div class="crownS" data-crown></div>
   <div class="logo"><div><span style="color:#ff5a5a">S</span><span style="color:#ffb400">U</span><span style="color:#4cd964">P</span><span style="color:#35c8ff">E</span><span style="color:#c58bff">R</span></div><div><span style="color:#c58bff">B</span><span style="color:#35c8ff">L</span><span style="color:#4cd964">O</span><span style="color:#ffb400">C</span><span style="color:#ff5a5a">K</span><span style="color:#ffb400"> </span><span style="color:#4cd964">B</span><span style="color:#35c8ff">L</span><span style="color:#c58bff">A</span><span style="color:#ffb400">S</span><span style="color:#ff5a5a">T</span></div></div>
-  <div class="sub">PRESENTS BY SK STUDIO</div>
+  <div class="sub">PRESENTS BY SK PLAY STUDIO</div>
   <div class="loader"><i></i><i></i><i></i><i></i></div>
   <div id="tap">TAP TO START</div>
 </div>
@@ -329,7 +329,7 @@ const AD_CONFIG={
   reviveFallbackMs:6000// Safety timeout: revive is granted anyway if the ad never confirms (e.g. popup blocked)
 };
 
-/* ===== SK STUDIO: Firebase live config + offline cache ===== */
+/* ===== SK PLAY STUDIO: Firebase live config + offline cache ===== */
 const BB_FIRESTORE_PROJECT_ID="block-blast-control";
 const BB_FIRESTORE_API_KEY="AIzaSyAGNYlTFewQBT6EirjLIZGOdMoM0mbji7c";
 const BB_APPS_CACHE_KEY="bb_promoted_apps_cache_v3";
@@ -601,19 +601,19 @@ function skRenderHomePromos(){bbRenderPromotedApps();}
 function skPolicyFallback(kind){
  if(kind==="privacy")return [
   "SUPER BLOCK BLAST — PRIVACY POLICY",
-  "Presented by SK STUDIO",
+  "Presented by SK PLAY STUDIO",
   "",
   "1. About this game",
-  "SUPER BLOCK BLAST is a casual block puzzle game presented by SK STUDIO. This policy explains what information the game stores or accesses when you play.",
+  "SUPER BLOCK BLAST is a casual block puzzle game presented by SK PLAY STUDIO. This policy explains what information the game stores or accesses when you play.",
   "",
   "2. Information stored on your device",
   "The game uses your device's local storage to save your best score, current match score, board grid, available pieces and other progress needed for the Continue feature. These game-save values are stored locally in the app/WebView on your device. Clearing app data, browser/WebView storage or uninstalling the app may remove locally saved progress.",
   "",
   "3. Firebase settings and links",
-  "When an internet connection is available, the game may request public app content, Social Links, promoted apps and settings from Firebase Cloud Firestore. These public settings can include SK STUDIO information, social/contact links, policy text or URLs, visibility options and ad settings. Previously loaded content is cached in local storage so it can remain available offline. Player scores, board state and game progress remain on your device; the game does not upload gameplay scores to a server or use them to create player accounts.",
+  "When an internet connection is available, the game may request public app content, Social Links, promoted apps and settings from Firebase Cloud Firestore. These public settings can include SK PLAY STUDIO information, social/contact links, policy text or URLs, visibility options and ad settings. Previously loaded content is cached in local storage so it can remain available offline. Player scores, board state and game progress remain on your device; the game does not upload gameplay scores to a server or use them to create player accounts.",
   "",
   "4. Advertising and third-party services",
-  "Depending on the configuration enabled by SK STUDIO, the game may display advertising content or open an external advertising link. External websites, ad providers, social networks and other linked services may collect information under their own privacy policies. SK STUDIO does not control the privacy practices of those third parties. Please review their policies before using them.",
+  "Depending on the configuration enabled by SK PLAY STUDIO, the game may display advertising content or open an external advertising link. External websites, ad providers, social networks and other linked services may collect information under their own privacy policies. SK PLAY STUDIO does not control the privacy practices of those third parties. Please review their policies before using them.",
   "",
   "5. Personal information",
   "The core puzzle gameplay does not ask you to create an account or enter your name, phone number, email address, password or payment details. Do not send personal or sensitive information through external links unless you have checked who operates that service and why it needs the information.",
@@ -622,19 +622,19 @@ function skPolicyFallback(kind){
   "You can stop network access by taking the game offline; online configuration, links and advertising may then be unavailable. You can clear the app's storage through your device settings, but doing so can delete your saved score and match progress. You can choose not to open optional third-party links or ads.",
   "",
   "7. Children's privacy",
-  "The game is not designed to request personal information from children. Parents or guardians should supervise children's use of the game and any external links or advertising. If you believe personal information has been provided to SK STUDIO through a service it controls, contact SK STUDIO using the contact link shown in the game.",
+  "The game is not designed to request personal information from children. Parents or guardians should supervise children's use of the game and any external links or advertising. If you believe personal information has been provided to SK PLAY STUDIO through a service it controls, contact SK PLAY STUDIO using the contact link shown in the game.",
   "",
   "8. Security and changes",
-  "Reasonable care is taken in maintaining the game, but no local device or internet transmission can be guaranteed completely secure. This policy may be updated when game features, services or applicable requirements change. The latest version will be shown in the game or through an SK STUDIO policy link.",
+  "Reasonable care is taken in maintaining the game, but no local device or internet transmission can be guaranteed completely secure. This policy may be updated when game features, services or applicable requirements change. The latest version will be shown in the game or through an SK PLAY STUDIO policy link.",
   "",
   "9. Contact",
-  "For privacy questions or requests, use the Contact Us link shown in More Settings (when configured) or the official SK STUDIO contact/social link published with the game.",
+  "For privacy questions or requests, use the Contact Us link shown in More Settings (when configured) or the official SK PLAY STUDIO contact/social link published with the game.",
   "",
   "Last updated: 10 December 2026"
  ].join("\n");
  return [
   "SUPER BLOCK BLAST — TERMS OF SERVICE",
-  "Presented by SK STUDIO",
+  "Presented by SK PLAY STUDIO",
   "",
   "1. Agreement",
   "By opening or playing SUPER BLOCK BLAST, you agree to these terms. If you do not agree, stop using the game.",
@@ -643,28 +643,28 @@ function skPolicyFallback(kind){
   "You may use the game for personal, non-commercial entertainment. Play fairly and do not cheat, exploit bugs, interfere with the game or its services, attempt unauthorised access, distribute malware, or use the game in a way that violates applicable law or another person's rights.",
   "",
   "3. Game progress",
-  "Scores, the current board, available pieces and Continue progress are saved locally on your device. You are responsible for keeping your device and its app data safe. Clearing storage, reinstalling the app, changing devices or a device failure may cause saved progress to be lost. SK STUDIO does not promise cloud backup or recovery of local game progress.",
+  "Scores, the current board, available pieces and Continue progress are saved locally on your device. You are responsible for keeping your device and its app data safe. Clearing storage, reinstalling the app, changing devices or a device failure may cause saved progress to be lost. SK PLAY STUDIO does not promise cloud backup or recovery of local game progress.",
   "",
   "4. Updates and availability",
-  "SK STUDIO may change, update, suspend or discontinue game features, configuration, links or availability when reasonably needed. Some online features, configuration, promotions or ads require an internet connection and may not always be available.",
+  "SK PLAY STUDIO may change, update, suspend or discontinue game features, configuration, links or availability when reasonably needed. Some online features, configuration, promotions or ads require an internet connection and may not always be available.",
   "",
   "5. Advertising and external links",
-  "The game may show ads or provide links to third-party websites, apps, social networks or services. Those services are operated independently and may have separate terms, charges and privacy policies. SK STUDIO is not responsible for third-party content, products, services, availability or policies. Use external services at your own discretion.",
+  "The game may show ads or provide links to third-party websites, apps, social networks or services. Those services are operated independently and may have separate terms, charges and privacy policies. SK PLAY STUDIO is not responsible for third-party content, products, services, availability or policies. Use external services at your own discretion.",
   "",
   "6. Intellectual property",
-  "The game, its design, branding, graphics, sounds and other materials are owned by or used by SK STUDIO under applicable rights. You may not copy, sell, redistribute, modify or commercially exploit the game or its materials without prior permission, except where the law permits.",
+  "The game, its design, branding, graphics, sounds and other materials are owned by or used by SK PLAY STUDIO under applicable rights. You may not copy, sell, redistribute, modify or commercially exploit the game or its materials without prior permission, except where the law permits.",
   "",
   "7. No guarantee",
-  "The game is provided on an as-available basis. To the extent permitted by applicable law, SK STUDIO makes no promise that the game will always be uninterrupted, error-free, compatible with every device or that saved progress will never be lost.",
+  "The game is provided on an as-available basis. To the extent permitted by applicable law, SK PLAY STUDIO makes no promise that the game will always be uninterrupted, error-free, compatible with every device or that saved progress will never be lost.",
   "",
   "8. Liability",
-  "To the extent permitted by applicable law, SK STUDIO will not be responsible for indirect or incidental loss arising from use of the game, loss of locally stored progress, network failure, device issues or third-party services. Nothing in these terms excludes rights or liabilities that cannot legally be excluded.",
+  "To the extent permitted by applicable law, SK PLAY STUDIO will not be responsible for indirect or incidental loss arising from use of the game, loss of locally stored progress, network failure, device issues or third-party services. Nothing in these terms excludes rights or liabilities that cannot legally be excluded.",
   "",
   "9. Suspension and changes to these terms",
-  "Use that breaches these terms or harms the game, other players or its services may be restricted. SK STUDIO may revise these terms as the game changes. Continued use after an updated version is made available means you accept the revised terms, to the extent permitted by law.",
+  "Use that breaches these terms or harms the game, other players or its services may be restricted. SK PLAY STUDIO may revise these terms as the game changes. Continued use after an updated version is made available means you accept the revised terms, to the extent permitted by law.",
   "",
   "10. Governing law and contact",
-  "These terms are subject to applicable laws of India. Any dispute will be handled by the competent courts under applicable law. For questions, use the Contact Us link shown in More Settings (when configured) or the official SK STUDIO contact/social link published with the game.",
+  "These terms are subject to applicable laws of India. Any dispute will be handled by the competent courts under applicable law. For questions, use the Contact Us link shown in More Settings (when configured) or the official SK PLAY STUDIO contact/social link published with the game.",
   "",
   "Last updated: 10 December 2026"
  ].join("\n");
@@ -731,19 +731,19 @@ function skOpenPolicy(kind){
  };
  const doc=docs[kind]||docs.privacy,candidate=typeof doc.url==="string"?doc.url.trim():"",url=skSafeUrl(candidate);
  if(url&&/^https?:\/\//i.test(candidate)){skOpenExternal(url);return}
- const fallback=kind==="privacy"||kind==="terms"?skPolicyFallback(kind):kind==="rules"?["SUPER BLOCK BLAST — GAME RULES","Presented by SK STUDIO","","1. Place the available blocks on the board.","2. Complete a full row or column to clear it and earn points.","3. Plan placements carefully; the game ends when no available piece fits.","4. Your current score, board and available pieces may be saved locally for Continue.","5. Play fairly. Do not modify the game or use unauthorised tools."].join("\n"):kind==="about"?"SUPER BLOCK BLAST is a block puzzle game presented by SK STUDIO. Play, clear rows and columns, beat your BEST SCORE and continue your saved match.":"This game may use open-source software components. Their respective licenses and notices apply.";
+ const fallback=kind==="privacy"||kind==="terms"?skPolicyFallback(kind):kind==="rules"?["SUPER BLOCK BLAST — GAME RULES","Presented by SK PLAY STUDIO","","1. Place the available blocks on the board.","2. Complete a full row or column to clear it and earn points.","3. Plan placements carefully; the game ends when no available piece fits.","4. Your current score, board and available pieces may be saved locally for Continue.","5. Play fairly. Do not modify the game or use unauthorised tools."].join("\n"):kind==="about"?"SUPER BLOCK BLAST is a block puzzle game presented by SK PLAY STUDIO. Play, clear rows and columns, beat your BEST SCORE and continue your saved match.":"This game may use open-source software components. Their respective licenses and notices apply.";
  bbById("skPolicyTitle").textContent=doc.title;const rawText=(typeof doc.text==="string"&&doc.text.trim())?doc.text:(candidate&&!url?candidate:fallback);
  skRenderPolicyText(bbById("skPolicyText"),rawText);bbById("skMainView").style.display="none";bbById("legalModal").style.display="block";
 }
 function skShareWithFriends(){
- const share=SK_CONFIG.share||{},message=String(share.message||"Play SUPER BLOCK BLAST by SK STUDIO!").trim();
+ const share=SK_CONFIG.share||{},message=String(share.message||"Play SUPER BLOCK BLAST by SK PLAY STUDIO!").trim();
  const configuredUrl=String(share.url||SK_CONFIG.play_store_url||SK_CONFIG.playStoreUrl||SK_CONFIG.app_url||"").trim();
  const packageName=BB_APP_INFO&&BB_APP_INFO.packageName?String(BB_APP_INFO.packageName).trim():"";
  const fallbackUrl=configuredUrl||(packageName?"https://play.google.com/store/apps/details?id="+encodeURIComponent(packageName):"");
  const url=skSafeUrl(fallbackUrl)||location.href;
  const text=[message,url].filter(Boolean).join("\n");
- try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"share",text,subject:"SUPER BLOCK BLAST - SK STUDIO"}));return}}catch(e){}
- try{if(navigator.share){navigator.share({title:"SUPER BLOCK BLAST - SK STUDIO",text,url}).catch(()=>{});return}}catch(e){}
+ try{if(window.AppBridge&&typeof window.AppBridge.postMessage==="function"){window.AppBridge.postMessage(JSON.stringify({type:"share",text,subject:"SUPER BLOCK BLAST - SK PLAY STUDIO"}));return}}catch(e){}
+ try{if(navigator.share){navigator.share({title:"SUPER BLOCK BLAST - SK PLAY STUDIO",text,url}).catch(()=>{});return}}catch(e){}
  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(()=>{})}catch(e){}
 }
 function skRenderPromotedAppsSettings(){
@@ -1926,8 +1926,8 @@ const openMoreFromHome=e=>{e.preventDefault();e.stopPropagation();openMoreSettin
 const openMoreFromPause=e=>{e.preventDefault();e.stopPropagation();openMoreSettings(false)};
 $("homeMoreSettings").addEventListener("click",openMoreFromHome);
 $("homeMoreSettings").addEventListener("touchend",openMoreFromHome,{passive:false});
-$("openSKStudio").addEventListener("click",openMoreFromPause);
-$("openSKStudio").addEventListener("touchend",openMoreFromPause,{passive:false});
+$("openSK Play Studio").addEventListener("click",openMoreFromPause);
+$("openSK Play Studio").addEventListener("touchend",openMoreFromPause,{passive:false});
 $("skClose").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeMoreSettings()});
 $("skPolicyBack").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("legalModal").style.display="none";$("skMainView").style.display="block"});
 $("skPanel").addEventListener("click",e=>e.stopPropagation());
