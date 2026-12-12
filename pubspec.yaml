@@ -25,5 +25,5 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: "file_0000000083a882109d2de4846b156687.png"
+  image_path: "app_icon.png"
   min_sdk_android: 21
